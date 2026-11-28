@@ -17,6 +17,7 @@ Deeper documentation that doesn't belong in the top-level `README.md`
 | [tui.md](tui.md) | users | every tab, view and key; layouts and themes |
 | [tools.md](tools.md) | operators | external tools: what Tyr reads itself, what to install from the distribution or the vendor, official docs |
 | [DESIGN.md](DESIGN.md) | engineers | the original design proposal (data model, JSON schema, stress interface) |
+| [brand.md](brand.md) | everyone | the tyr mark (Load t) by dateo: files, colours, sizes, terminal banners |
 | [design/](design/) | designers | the brief for the TUI redesign and the screens before it |
 
 ## Diagrams

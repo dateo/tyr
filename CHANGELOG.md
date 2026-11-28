@@ -13,6 +13,15 @@ area, generated from the Git history by `make publish`.
 <!-- Highlights and upgrade notes of the next release; `make publish` moves
 them into its section and adds the commits grouped by area. -->
 
+- **Tyr is a dateo project**: the repository is now
+  [github.com/dateo/tyr](https://github.com/dateo/tyr) (the old address
+  redirects) and the Go module path is `github.com/dateo/tyr`. Update your
+  clone with `git remote set-url origin git@github.com:dateo/tyr.git`; code
+  that imports Tyr's packages changes its import paths. What Tyr does is
+  unchanged.
+- **Brand**: the tyr mark by dateo, with terminal banners
+  ([docs/brand.md](docs/brand.md)).
+
 ## [1.0.1] - 2026-11-18
 
 - **License**: Tyr is now licensed under the Mozilla Public License 2.0.

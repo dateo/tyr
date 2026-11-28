@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">tyr</title>
+  <rect width="256" height="256" rx="56" fill="#1f5fd1"/>
+  <path fill="#ffffff" transform="translate(38.400000000000006 38.400000000000006) scale(0.7)" d="M181.97 232 L146.27 232 Q120.25 232 110.84 222.31 Q101.15 212.9 101.15 195.19 L101.15 121.85 L70.16 121.85 L70.16 87.53 L185.84 87.53 L185.84 121.85 L144.33 121.85 L144.33 197.68 L181.97 197.68 Z M98.39 44.36 A24.36 24.36 0 1 0 147.1 44.36 A24.36 24.36 0 1 0 98.39 44.36 Z"/>
+</svg>
