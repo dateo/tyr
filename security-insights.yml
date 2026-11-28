@@ -1,12 +1,13 @@
 header:
   schema-version: 2.2.0
-  last-updated: '2026-11-18'
-  last-reviewed: '2026-11-18'
+  last-updated: '2026-11-28'
+  last-reviewed: '2026-11-28'
   url: https://raw.githubusercontent.com/dateo/tyr/main/security-insights.yml
   comment: >
-    Security Insights for Tyr, read by OpenSSF Baseline tooling. The
-    control-by-control Baseline Level 1 evidence is in
-    docs/security/osps-baseline-level1.md.
+    Security Insights for Tyr, a dateo open-source project at
+    github.com/dateo/tyr (moved from github.com/noahzmr/tyr on 2026-11-28;
+    GitHub redirects the old URL). The control-by-control Baseline Level 1
+    evidence is in docs/security/osps-baseline-level1.md.
 
 project:
   name: Tyr
@@ -58,7 +59,9 @@ repository:
       self:
         evidence: https://github.com/dateo/tyr/blob/main/docs/security/osps-baseline-level1.md
         date: '2026-11-18'
-        comment: OpenSSF Security Baseline Level 1 self-assessment, with the scanner run recorded in it.
+        comment: >
+          OpenSSF Security Baseline Level 1 self-assessment, with the scanner run recorded in it.
+          Re-checked for the move to dateo; the GitHub settings are verified again after the transfer.
     tools:
       - name: gitleaks
         type: other

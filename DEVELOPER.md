@@ -275,7 +275,12 @@ TUI screenshots in `docs/images/tui/` come from the golden fixture at 120×40.
 
 `main` changes only through pull requests, and the `test` job must pass
 before one is merged (see [the assessment](docs/security/osps-baseline-level1.md)
-for the branch ruleset).
+for the branch ruleset). The repository's GitHub settings are kept in files:
+`.github/about.json` (description, homepage, topics) and
+`.github/rulesets/main.json` (the ruleset *protect main*).
+`GITHUB_TOKEN=… scripts/github-settings.sh` applies them together with private
+vulnerability reporting and secret scanning, and prints the organisation
+settings Baseline Level 1 depends on; it creates or updates, never deletes.
 
 ---
 
