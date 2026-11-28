@@ -3,7 +3,7 @@ package check
 import (
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func TestEval(t *testing.T) {

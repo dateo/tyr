@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func TestExplainAlert(t *testing.T) {

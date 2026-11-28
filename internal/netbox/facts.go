@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/accept"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/accept"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Facts are the values rules and custom fields can use.

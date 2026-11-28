@@ -28,7 +28,7 @@
     &nbsp;·&nbsp;
     <a href="#further-documentation">Docs</a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/noahzmr/tyr/issues/new?template=bug_report.yml" target="_blank"><strong>Report an issue »</strong></a>
+    <a href="https://github.com/dateo/tyr/issues/new?template=bug_report.yml" target="_blank"><strong>Report an issue »</strong></a>
   </p>
 
   <p>
@@ -38,7 +38,7 @@
 [![Linux](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://www.kernel.org/)
 [![Pure Go](https://img.shields.io/badge/cgo-free-2EA44F?style=for-the-badge&logo=go&logoColor=white)](#build-instructions)
 [![Static](https://img.shields.io/badge/binary-static-555555?style=for-the-badge)](#run-on-a-remote-host)
-[![CI](https://github.com/noahzmr/tyr/actions/workflows/ci.yml/badge.svg)](https://github.com/noahzmr/tyr/actions/workflows/ci.yml)
+[![CI](https://github.com/dateo/tyr/actions/workflows/ci.yml/badge.svg)](https://github.com/dateo/tyr/actions/workflows/ci.yml)
 
 [![Bubble Tea](https://img.shields.io/badge/TUI-Bubble%20Tea-FF75B7?style=flat-square&logo=charm&logoColor=white)](https://github.com/charmbracelet/bubbletea)
 [![Lip Gloss](https://img.shields.io/badge/Style-Lip%20Gloss-EC6CB9?style=flat-square)](https://github.com/charmbracelet/lipgloss)
@@ -262,12 +262,12 @@ Virtual NIC) or `--redfish HOST`. See
 
 ## Quick Start
 
-From a [release](https://github.com/noahzmr/tyr/releases) (amd64 or arm64):
+From a [release](https://github.com/dateo/tyr/releases) (amd64 or arm64):
 
 ```bash
 v=1.0.0 arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-curl -LO https://github.com/noahzmr/tyr/releases/download/v$v/tyr_${v}_linux_$arch.tar.gz
-curl -LO https://github.com/noahzmr/tyr/releases/download/v$v/SHA256SUMS
+curl -LO https://github.com/dateo/tyr/releases/download/v$v/tyr_${v}_linux_$arch.tar.gz
+curl -LO https://github.com/dateo/tyr/releases/download/v$v/SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 tar xzf tyr_${v}_linux_$arch.tar.gz
 sudo install -m 755 tyr_${v}_linux_$arch/tyr /usr/local/bin/tyr
@@ -279,7 +279,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 From source:
 
 ```bash
-git clone https://github.com/noahzmr/tyr.git
+git clone https://github.com/dateo/tyr.git
 cd tyr
 make install          # static binary to /usr/local/bin/tyr
 sudo tyr              # TUI on this machine

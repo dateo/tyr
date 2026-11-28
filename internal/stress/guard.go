@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Sample is one monitor reading during the load phase.

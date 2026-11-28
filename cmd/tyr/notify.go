@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/notify"
 )
 
 // loadNotifier reads the webhook settings; problems are printed, never

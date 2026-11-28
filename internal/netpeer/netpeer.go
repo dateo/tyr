@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/netproto"
+	"github.com/dateo/tyr/internal/netproto"
 )
 
 // Server configuration.

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Sensor is one BMC sensor. Status is the BMC's own evaluation against its

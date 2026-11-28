@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/execx"
 )
 
 func replayEnv(root bool, tools ...string) *Env {

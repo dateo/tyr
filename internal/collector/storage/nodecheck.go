@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // nodeChecks checks what iSCSI and Longhorn need on this node, like

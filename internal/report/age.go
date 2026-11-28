@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // serviceTime renders power-on hours as "5.7 y · 49 716 h" (days below a year).

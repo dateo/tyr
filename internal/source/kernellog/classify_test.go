@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func TestClassify(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // Session is one iSCSI session or NVMe-over-Fabrics controller as sysfs

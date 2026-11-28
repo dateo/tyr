@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/netinfo"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/netinfo"
 )
 
 // Packet losses: for every interface whose drop counters grew since the

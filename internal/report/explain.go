@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/explain"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/explain"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Alert is one finding with its module, for explanations.

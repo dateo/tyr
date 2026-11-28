@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // HwmonChip is one /sys/class/hwmon/hwmonN device.

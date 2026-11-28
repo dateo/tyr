@@ -14,7 +14,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/netbox"
+	"github.com/dateo/tyr/internal/netbox"
 )
 
 func typeText(m *Model, s string) {

@@ -10,9 +10,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/report"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/report"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // reportDialog generates reports from the TUI (R): the current host's

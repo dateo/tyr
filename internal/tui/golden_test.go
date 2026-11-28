@@ -13,9 +13,9 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/fixture"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/fixture"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden screens in testdata/golden")

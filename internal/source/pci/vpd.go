@@ -3,7 +3,7 @@ package pci
 import (
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // VPD holds the read-only Vital Product Data fields of a PCI device.

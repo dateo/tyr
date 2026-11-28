@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/kernellog"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/kernellog"
 )
 
 // Offline CPUs: which physical core they belong to, whether its other

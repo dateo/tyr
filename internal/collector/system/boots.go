@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Boot history from the journal: when each boot started and ended, and

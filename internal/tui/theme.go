@@ -9,7 +9,7 @@ import (
 	"charm.land/tone"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // role is a colour token of the design (design canvas "Tyr TUI

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/netinfo"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/netinfo"
 )
 
 // fakeBMC answers like an HPE iLO 5 behind /dev/ipmi0.

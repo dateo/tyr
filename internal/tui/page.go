@@ -11,9 +11,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/table"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/explain"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/explain"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // detailer is implemented by tabs that can show a full page for the

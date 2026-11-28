@@ -13,11 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/affinity"
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/workload"
+	"github.com/dateo/tyr/internal/affinity"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/workload"
 )
 
 // EngOfflineCore tests a CPU that was taken offline: online only for the

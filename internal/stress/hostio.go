@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 type vmRaw struct {

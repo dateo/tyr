@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GORELEASER=${GORELEASER:-go run github.com/goreleaser/goreleaser/v2@v2.20.0}
-REPO=https://github.com/noahzmr/tyr
+REPO=https://github.com/dateo/tyr
 RELNOTES=(go run ./tools/relnotes -repo "$REPO")
 mode=${1:-}
 want=${2:-}

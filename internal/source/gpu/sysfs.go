@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // AMDInfo is amdgpu data from the PCI device directory.

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 func snap(mem uint64, edacCE uint64, findings ...model.Finding) *model.Snapshot {

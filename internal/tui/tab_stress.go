@@ -9,8 +9,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // stressTab runs hardware stress tests: a form, a confirmation screen, a

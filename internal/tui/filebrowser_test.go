@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/fsbrowse"
+	"github.com/dateo/tyr/internal/fsbrowse"
 )
 
 func waitScan(t *testing.T, dir string) {

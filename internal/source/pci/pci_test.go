@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 const fx = "../../../testdata/fixtures/"

@@ -3,7 +3,7 @@ package cpu
 import (
 	"strconv"
 
-	"github.com/noahzmr/tyr/internal/check"
+	"github.com/dateo/tyr/internal/check"
 )
 
 // k10temp and zenpower report no temperature limit, so without this table

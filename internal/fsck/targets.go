@@ -20,9 +20,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/source/crypt"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/source/crypt"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // Supported filesystem types and the package with their tools.

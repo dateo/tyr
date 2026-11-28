@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Every finding code a collector can raise has an explanation.

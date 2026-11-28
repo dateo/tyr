@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func sensor(t *model.Transceiver, name string) *model.Sensor {

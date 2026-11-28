@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/fixture"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/fixture"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func collect(t *testing.T, name string) *model.Storage {

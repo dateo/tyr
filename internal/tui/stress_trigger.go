@@ -8,8 +8,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // Starting a stress test from any tab: S stresses the selected component,

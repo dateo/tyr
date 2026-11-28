@@ -63,9 +63,9 @@ func TestNotesAndRelease(t *testing.T) {
 	cs := []Commit{{Hash: "0bf8e9b0000000000000000000000000000000aa", Subject: "storage: SATA wear from the device statistics"},
 		{Hash: "cef34470000000000000000000000000000000bb", Subject: "docs: flags and keys"},
 		{Hash: "1111111000000000000000000000000000000000", Subject: "Old style subject"}}
-	n := Notes(Unreleased(cl), cs, "https://github.com/noahzmr/tyr", "v1.0.0", "v1.1.0")
-	for _, want := range []string{"First stable release.", "### Changes", "#### Storage\n\n- SATA wear from the device statistics ([`0bf8e9b`](https://github.com/noahzmr/tyr/commit/0bf8e9b0000000000000000000000000000000aa))",
-		"#### Documentation", "#### Other changes\n\n- Old style subject", "[v1.0.0...v1.1.0](https://github.com/noahzmr/tyr/compare/v1.0.0...v1.1.0)"} {
+	n := Notes(Unreleased(cl), cs, "https://github.com/dateo/tyr", "v1.0.0", "v1.1.0")
+	for _, want := range []string{"First stable release.", "### Changes", "#### Storage\n\n- SATA wear from the device statistics ([`0bf8e9b`](https://github.com/dateo/tyr/commit/0bf8e9b0000000000000000000000000000000aa))",
+		"#### Documentation", "#### Other changes\n\n- Old style subject", "[v1.0.0...v1.1.0](https://github.com/dateo/tyr/compare/v1.0.0...v1.1.0)"} {
 		if !strings.Contains(n, want) {
 			t.Errorf("notes lack %q:\n%s", want, n)
 		}
@@ -129,9 +129,9 @@ func TestUpdateRelease(t *testing.T) {
 			return
 		}
 		switch {
-		case r.Method == "GET" && r.URL.Path == "/repos/noahzmr/tyr/releases/tags/v1.0.0":
-			w.Write([]byte(`{"id": 42, "html_url": "https://github.com/noahzmr/tyr/releases/tag/v1.0.0"}`))
-		case r.Method == "PATCH" && r.URL.Path == "/repos/noahzmr/tyr/releases/42":
+		case r.Method == "GET" && r.URL.Path == "/repos/dateo/tyr/releases/tags/v1.0.0":
+			w.Write([]byte(`{"id": 42, "html_url": "https://github.com/dateo/tyr/releases/tag/v1.0.0"}`))
+		case r.Method == "PATCH" && r.URL.Path == "/repos/dateo/tyr/releases/42":
 			json.NewDecoder(r.Body).Decode(&got)
 			w.Write([]byte(`{}`))
 		default:
@@ -141,13 +141,13 @@ func TestUpdateRelease(t *testing.T) {
 	defer srv.Close()
 	apiBase = srv.URL
 	defer func() { apiBase = "https://api.github.com" }()
-	if err := UpdateRelease("https://github.com/noahzmr/tyr", "v1.0.0", "Notes.\n", "tok"); err != nil || got["body"] != "Notes.\n" {
+	if err := UpdateRelease("https://github.com/dateo/tyr", "v1.0.0", "Notes.\n", "tok"); err != nil || got["body"] != "Notes.\n" {
 		t.Fatalf("%v %v", err, got)
 	}
-	if err := UpdateRelease("https://github.com/noahzmr/tyr", "v2.0.0", "x", "tok"); err == nil {
+	if err := UpdateRelease("https://github.com/dateo/tyr", "v2.0.0", "x", "tok"); err == nil {
 		t.Error("a missing release")
 	}
-	if err := UpdateRelease("https://github.com/noahzmr/tyr", "v1.0.0", "x", ""); err == nil {
+	if err := UpdateRelease("https://github.com/dateo/tyr", "v1.0.0", "x", ""); err == nil {
 		t.Error("no token")
 	}
 }

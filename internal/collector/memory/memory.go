@@ -9,11 +9,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/dmi"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/dmi"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // Collector is the memory collector.

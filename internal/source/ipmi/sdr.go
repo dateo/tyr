@@ -7,7 +7,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // sdrRecord is one sensor (full or compact) or FRU locator from the BMC's

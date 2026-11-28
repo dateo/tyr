@@ -14,10 +14,10 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/fsbrowse"
-	"github.com/noahzmr/tyr/internal/fsck"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/fsbrowse"
+	"github.com/dateo/tyr/internal/fsck"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // fileBrowser (B): a read-only, ncdu-like view of the filesystem - sizes

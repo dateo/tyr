@@ -8,8 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/model"
 )
 
 const cellW = 8 // " 127 99%" incl. separator

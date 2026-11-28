@@ -8,9 +8,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // cpuGridRow is one row of the socket × thread × core grid.

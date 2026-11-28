@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/fsck"
+	"github.com/dateo/tyr/internal/fsck"
 )
 
 // drain feeds the run's messages to the model until the run ends.

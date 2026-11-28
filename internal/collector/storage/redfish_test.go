@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/model"
 )
 
 type mapGetter map[string]string

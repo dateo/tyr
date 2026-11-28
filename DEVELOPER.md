@@ -341,7 +341,7 @@ other change; publishing only pushes a tag.
 
    ```bash
    git pull
-   export GITHUB_TOKEN=…        # fine-grained token: Contents read/write on noahzmr/tyr
+   export GITHUB_TOKEN=…        # fine-grained token: Contents read/write on dateo/tyr
    make publish
    ```
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/isobuild"
+	"github.com/dateo/tyr/internal/isobuild"
 )
 
 func TestISODialog(t *testing.T) {

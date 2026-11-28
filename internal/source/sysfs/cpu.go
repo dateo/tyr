@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 const cpuRoot = "/sys/devices/system/cpu"

@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/execx"
 )
 
 // Tool identifies the backend.

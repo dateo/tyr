@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // session is what the TUI remembers across refreshes: the first snapshot

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // Verdict of the acceptance test.

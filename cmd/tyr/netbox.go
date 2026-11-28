@@ -14,11 +14,11 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/accept"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/netbox"
+	"github.com/dateo/tyr/internal/accept"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/netbox"
 )
 
 // netboxFiles registers --netbox-config and --tags.

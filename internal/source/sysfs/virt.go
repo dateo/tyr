@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // DetectVirt returns "none" on bare metal or a short hypervisor/container

@@ -66,7 +66,7 @@ read from outside; check it and record the date).
 | OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Met | The same ruleset restricts deletions and blocks force pushes of `main` |
 | OSPS-BR-01.01 | CI sanitises untrusted metadata | Met | `.github/workflows/ci.yml`: triggers `push` (main) and `pull_request`; the pull request title and body reach the script only as environment variables (`PR_TITLE`, `PR_BODY`), never as `${{ }}` inside `run:` |
 | OSPS-BR-01.03 | CI on untrusted code has no privileged credentials | Met | `pull_request` (not `pull_request_target`): fork pull requests get no secrets; `permissions: contents: read`; the workflow uses no secrets. Releases are built locally (`make publish`), not in CI |
-| OSPS-BR-03.01 | Official project channels use encryption | Met | The only official channel is `https://github.com/noahzmr/tyr` (issues, releases); every project link in the documentation is `https` |
+| OSPS-BR-03.01 | Official project channels use encryption | Met | The only official channel is `https://github.com/dateo/tyr` (issues, releases); every project link in the documentation is `https` |
 | OSPS-BR-03.02 | Distribution channels are authenticated against tampering | Met | GitHub Releases over HTTPS with `SHA256SUMS`; the README's install steps download over `https` and check the sums (becomes reachable once the repository is public) |
 | OSPS-BR-07.01 | No unencrypted secrets stored in version control | Met | GitHub secret scanning with push protection is on (confirmed by the owner, 2026-11-18): a push with a recognised secret is rejected. Also gitleaks in the pre-commit hook (staged changes) and in CI (the whole history; no findings), `.gitignore` for `iso/netbox.json`, `iso/webhooks.json`, `iso/ca/` and exports, and credentials never written into snapshots |
 | OSPS-DO-01.01 | User guides for all basic functionality (after a release) | Met | `README.md` (install, quick start, CLI reference, keys) and `docs/` (TUI, health checks, stress tests, acceptance and ISO, reports, NetBox, webhooks, tools) |
@@ -77,7 +77,7 @@ read from outside; check it and record the date).
 | OSPS-LE-02.02 | Released assets' license is OSI / FSF approved | Met | From v1.0.1 on the release archives are MPL-2.0 (v1.0.0 was published before the license) |
 | OSPS-LE-03.01 | License in `LICENSE` / `COPYING` / `LICENSES/` | Met | `LICENSE` (plain MPL-2.0 text, recognised by license scanners) |
 | OSPS-LE-03.02 | License included with the released assets | Met | `LICENSE` and `NOTICE` are in every archive, checked in `tyr_1.0.1_linux_arm64.tar.gz` |
-| OSPS-QA-01.01 | Repository publicly readable at a static URL | Met | <https://github.com/noahzmr/tyr>, public since 2026-11-18; GitHub recognises the license as MPL-2.0 |
+| OSPS-QA-01.01 | Repository publicly readable at a static URL | Met | <https://github.com/dateo/tyr>, public since 2026-11-18; GitHub recognises the license as MPL-2.0 |
 | OSPS-QA-01.02 | Public record of every change: what, who, when | Met | The public Git history records author and date of every commit; changes reach `main` as pull requests |
 | OSPS-QA-02.01 | Dependency list for direct language dependencies | Met | `go.mod` / `go.sum` (Go modules); release tooling is pinned by version in `scripts/release.sh` and the `Makefile` |
 | OSPS-QA-04.01 | Multi-repository projects list their codebases | Met | Tyr is a single repository; the README's directory structure covers it |

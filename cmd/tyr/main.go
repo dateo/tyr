@@ -20,15 +20,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/buildinfo"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/fixture"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/notify"
-	"github.com/noahzmr/tyr/internal/report"
-	"github.com/noahzmr/tyr/internal/stress"
-	"github.com/noahzmr/tyr/internal/tui"
+	"github.com/dateo/tyr/internal/buildinfo"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/fixture"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/report"
+	"github.com/dateo/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/tui"
 )
 
 const usage = `Tyr - hardware inventory, health check and stress test

@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/settings"
+	"github.com/dateo/tyr/internal/settings"
 )
 
 // SystemDir holds the configuration for root (and the live ISO).

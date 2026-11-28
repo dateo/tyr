@@ -10,10 +10,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/isobuild"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/netbox"
-	"github.com/noahzmr/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/isobuild"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/netbox"
+	"github.com/dateo/tyr/internal/notify"
 )
 
 // isoDialog (I) builds the Tyr ISO with the current NetBox and webhook

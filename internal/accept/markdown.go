@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/report"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/report"
 )
 
 var verdictText = map[Verdict]string{
