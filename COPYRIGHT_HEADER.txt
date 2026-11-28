@@ -8,7 +8,7 @@ canonical header text and provides ready-to-paste forms for the languages
 used in this repository.
 
   Project:    Tyr
-  Owner:      dateo
+  Owner:      dateo GmbH
   Created:    2026-11-18
   Updated:    2026-11-28
   License:    MPL-2.0  (see LICENSE)
@@ -18,7 +18,7 @@ used in this repository.
 CANONICAL HEADER TEXT (language-neutral)
 --------------------------------------------------------------------------------
 
-Copyright (c) 2026 dateo
+Copyright (c) 2026 dateo GmbH
 Project: Tyr
 Created: <YYYY-MM-DD>
 Updated: <YYYY-MM-DD>
@@ -35,7 +35,7 @@ GO  (.go, and Go assembly .s)
 --------------------------------------------------------------------------------
 
 /*
-Copyright (c) 2026 dateo
+Copyright (c) 2026 dateo GmbH
 
 Project: Tyr
 Created: <YYYY-MM-DD>
@@ -55,7 +55,7 @@ package <name>
 SHELL / PYTHON / YAML / Makefile  (.sh, .py, .yaml, .yml, Makefile)
 --------------------------------------------------------------------------------
 
-# Copyright (c) 2026 dateo
+# Copyright (c) 2026 dateo GmbH
 #
 # Project: Tyr
 # Created: <YYYY-MM-DD>
