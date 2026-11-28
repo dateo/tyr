@@ -43,8 +43,15 @@ func TestScan(t *testing.T) {
 	if st.Alloc >= 1<<29 {
 		t.Errorf("sparse file counted by its apparent size: alloc %d", st.Alloc)
 	}
-	if a, ok := s.Get(filepath.Join(root, "a")); !ok || !a.Done || a.Apparent != 30000 || a.Files != 2 || a.Dirs != 1 {
+	// a/one and c/one-link are one file: its size goes to whichever directory
+	// the parallel walk reaches first (as du does), and only once.
+	a, aok := s.Get(filepath.Join(root, "a"))
+	c, cok := s.Get(filepath.Join(root, "c"))
+	if !aok || !a.Done || (a.Apparent != 30000 && a.Apparent != 20000) || a.Files != 2 || a.Dirs != 1 {
 		t.Errorf("a %+v", a)
+	}
+	if !cok || !c.Done || c.Files != 2 || a.Apparent+c.Apparent != 10000+20000+5000 {
+		t.Errorf("hard link counted twice or not at all: a %+v, c %+v", a, c)
 	}
 	_, ents, err := List(root)
 	if err != nil || len(ents) != 4 {
