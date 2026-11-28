@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/notify"
 )
 
 // webhookDialog (W) edits the webhooks that tests notify, and sends a test

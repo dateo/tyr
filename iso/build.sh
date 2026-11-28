@@ -36,7 +36,7 @@ echo "== tyr binary (linux/$arch)"
 version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
 mkdir -p dist
 CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
-	-ldflags "-s -w -X github.com/noahzmr/tyr/internal/buildinfo.Version=$version -X github.com/noahzmr/tyr/internal/buildinfo.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+	-ldflags "-s -w -X github.com/dateo/tyr/internal/buildinfo.Version=$version -X github.com/dateo/tyr/internal/buildinfo.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
 	-o "dist/tyr-linux-$arch" ./cmd/tyr
 
 echo "== build environment"

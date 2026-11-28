@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/cpuset"
 )
 
 const maxCPUs = 8192

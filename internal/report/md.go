@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // md builds a Markdown document.

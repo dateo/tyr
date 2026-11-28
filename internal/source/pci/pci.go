@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // Device is one PCI function.

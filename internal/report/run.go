@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // compName is the display name of a stress component.

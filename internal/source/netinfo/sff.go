@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Module EEPROM types (ETHTOOL_GMODULEINFO).

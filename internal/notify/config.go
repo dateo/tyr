@@ -20,7 +20,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/settings"
+	"github.com/dateo/tyr/internal/settings"
 )
 
 // Events a webhook can receive.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Snapshot is the hardware and alert report of one snapshot.

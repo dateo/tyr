@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/buildinfo"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/buildinfo"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Event is one notification. Its JSON is the generic format.

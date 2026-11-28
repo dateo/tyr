@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/report"
-	"github.com/noahzmr/tyr/internal/tui"
+	"github.com/dateo/tyr/internal/report"
+	"github.com/dateo/tyr/internal/tui"
 )
 
 // reportFrom renders a saved snapshot or stress result.

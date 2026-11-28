@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/check"
+	"github.com/dateo/tyr/internal/check"
 )
 
 func TestAMDLimits(t *testing.T) {

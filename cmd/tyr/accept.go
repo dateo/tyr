@@ -18,15 +18,15 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/accept"
-	"github.com/noahzmr/tyr/internal/acceptui"
-	"github.com/noahzmr/tyr/internal/buildinfo"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/notify"
-	"github.com/noahzmr/tyr/internal/report"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/accept"
+	"github.com/dateo/tyr/internal/acceptui"
+	"github.com/dateo/tyr/internal/buildinfo"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/report"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // runAccept is the acceptance test: health check, the stress tests one

@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/affinity"
-	"github.com/noahzmr/tyr/internal/workload"
+	"github.com/dateo/tyr/internal/affinity"
+	"github.com/dateo/tyr/internal/workload"
 )
 
 // EngTorture is Tyr's Prime95-style torture test: Lucas-Lehmer iterations

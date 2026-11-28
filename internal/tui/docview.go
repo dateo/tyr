@@ -7,8 +7,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/report"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/report"
 )
 
 // reportStyle maps the theme to a glamour style: dark, light, or plain

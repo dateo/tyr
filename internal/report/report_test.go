@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/fixture"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/fixture"
+	"github.com/dateo/tyr/internal/model"
 )
 
 const fixtures = "../../testdata/fixtures/"

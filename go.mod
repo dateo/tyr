@@ -1,4 +1,4 @@
-module github.com/noahzmr/tyr
+module github.com/dateo/tyr
 
 go 1.26.0
 

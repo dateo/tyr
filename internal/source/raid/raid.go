@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 var (

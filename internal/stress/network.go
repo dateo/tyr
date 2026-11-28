@@ -15,8 +15,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/netproto"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/netproto"
 )
 
 // peerAddr normalizes host[:port].

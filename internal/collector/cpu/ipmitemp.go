@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/ipmi"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/ipmi"
 )
 
 var lastNumber = regexp.MustCompile(`(\d+)\D*$`)

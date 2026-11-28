@@ -10,9 +10,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/fixture"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/fixture"
 )
 
 const fixtures = "../../testdata/fixtures/"

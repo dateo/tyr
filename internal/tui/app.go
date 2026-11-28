@@ -18,10 +18,10 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/report"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/report"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // Options configure the TUI.

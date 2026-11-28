@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
 )
 
 const fx = "../../../testdata/fixtures/"

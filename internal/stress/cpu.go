@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/affinity"
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/workload"
+	"github.com/dateo/tyr/internal/affinity"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/workload"
 )
 
 // cpuScope resolves the CPUs a CPU test loads: cfg.CPUs (or all online

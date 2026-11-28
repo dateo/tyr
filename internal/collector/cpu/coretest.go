@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/affinity"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/workload"
+	"github.com/dateo/tyr/internal/affinity"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/workload"
 )
 
 // CoreResult is the quick core test outcome for one logical CPU.

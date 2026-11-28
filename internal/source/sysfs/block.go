@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // BlockDev is one whole-disk block device from /sys/block.

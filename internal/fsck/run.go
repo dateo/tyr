@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // HostSystem describes the running host for MakePlan.

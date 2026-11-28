@@ -11,14 +11,14 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/gpu"
-	"github.com/noahzmr/tyr/internal/source/kernellog"
-	"github.com/noahzmr/tyr/internal/source/pci"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/gpu"
+	"github.com/dateo/tyr/internal/source/kernellog"
+	"github.com/dateo/tyr/internal/source/pci"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // Collector is the GPU/NPU collector.

@@ -9,7 +9,7 @@ import (
 	"charm.land/tone"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func sameColor(a, b color.Color) bool {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // History is the state of one host across many documents. Stress results

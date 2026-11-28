@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/ipmi"
-	"github.com/noahzmr/tyr/internal/source/kernellog"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/ipmi"
+	"github.com/dateo/tyr/internal/source/kernellog"
 )
 
 // Machine check history: where errors were reported and by which unit, from

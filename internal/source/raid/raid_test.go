@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 func TestMdstatFixture(t *testing.T) {

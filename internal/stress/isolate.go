@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/cpuset"
 )
 
 // Isolation of one offline CPU for the offline-core test: an isolated

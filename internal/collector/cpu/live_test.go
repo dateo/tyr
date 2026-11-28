@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector"
 )
 
 // TestLiveHost collects from the real machine. Run with TYR_LIVE=1.

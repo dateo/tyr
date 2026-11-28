@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // The server's case: bond cpe (active-backup, eno5np0 active, eno6np1

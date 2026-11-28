@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Hardware is what the BMC knows about the parts that the host cannot see

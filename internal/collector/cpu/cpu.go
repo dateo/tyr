@@ -14,16 +14,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/affinity"
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/cpuset"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/dmi"
-	"github.com/noahzmr/tyr/internal/source/kernellog"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
-	"github.com/noahzmr/tyr/internal/workload"
+	"github.com/dateo/tyr/internal/affinity"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/cpuset"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/dmi"
+	"github.com/dateo/tyr/internal/source/kernellog"
+	"github.com/dateo/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/workload"
 )
 
 // Collector is the CPU collector.

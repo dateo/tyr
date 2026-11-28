@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/execx"
 )
 
 // runExternal runs an engine binary in a private temp directory until ctx

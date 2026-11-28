@@ -6,7 +6,7 @@ from real machines and documentation are all welcome.
 ## Reporting a bug
 
 Open an issue with the **Bug report** template
-(<https://github.com/noahzmr/tyr/issues/new?template=bug_report.yml>). It asks
+(<https://github.com/dateo/tyr/issues/new?template=bug_report.yml>). It asks
 for what makes a report useful:
 
 - `tyr version`, the distribution and `uname -r`;

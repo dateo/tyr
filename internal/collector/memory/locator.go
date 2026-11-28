@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // slot is a parsed DIMM position. Socket is 1-based (-1 unknown), Channel a

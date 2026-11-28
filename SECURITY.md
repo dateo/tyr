@@ -5,7 +5,7 @@
 Please report security problems **privately** through GitHub's security
 advisories - not in a public issue, pull request or discussion:
 
-**<https://github.com/noahzmr/tyr/security/advisories/new>**
+**<https://github.com/dateo/tyr/security/advisories/new>**
 (the repository's *Security* tab → *Report a vulnerability*)
 
 Only the maintainers see the report. Please include:

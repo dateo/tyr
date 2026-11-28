@@ -15,7 +15,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Component names a test.

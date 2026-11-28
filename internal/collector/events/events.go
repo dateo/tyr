@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/model"
 )
 
 const maxEvents = 1500

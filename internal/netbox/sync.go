@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/accept"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/accept"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Input is what gets written.

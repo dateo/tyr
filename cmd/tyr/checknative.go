@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/source/dmi"
-	"github.com/noahzmr/tyr/internal/source/ipmi"
-	"github.com/noahzmr/tyr/internal/source/netinfo"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/source/dmi"
+	"github.com/dateo/tyr/internal/source/ipmi"
+	"github.com/dateo/tyr/internal/source/netinfo"
 )
 
 // runCheckNative reads SMBIOS, NIC data and the BMC both natively and with

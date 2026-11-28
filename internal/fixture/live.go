@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // EnableLive makes a fixture look alive for demos and TUI development:

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/cpu"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/cpu"
 )
 
 func TestEnableLiveMovesUtilization(t *testing.T) {

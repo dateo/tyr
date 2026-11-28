@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/buildinfo"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/buildinfo"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Env is what tests and the engine need from the host.

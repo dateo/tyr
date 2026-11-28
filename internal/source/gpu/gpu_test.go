@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 func TestNvidiaSMI(t *testing.T) {

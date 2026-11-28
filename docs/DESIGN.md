@@ -5,7 +5,7 @@ covered package structure, shared data model, JSON schema, and the stress-test
 interface; the current behaviour is described in [README.md](../README.md),
 [architecture.md](architecture.md) and the other documents in this folder.
 
-Module path: `github.com/noahzmr/tyr`
+Module path: `github.com/dateo/tyr`
 
 ---
 

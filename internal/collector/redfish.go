@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/redfish"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/redfish"
 )
 
 // Redfish data is cached across rounds: the logs for 2 minutes, power for

@@ -11,15 +11,15 @@ package fixture
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/noahzmr/tyr/internal/source/redfish"
+	"github.com/dateo/tyr/internal/source/redfish"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // Manifest describes a fixture.

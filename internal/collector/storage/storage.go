@@ -16,16 +16,16 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/hostfs"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/crypt"
-	"github.com/noahzmr/tyr/internal/source/kernellog"
-	"github.com/noahzmr/tyr/internal/source/raid"
-	"github.com/noahzmr/tyr/internal/source/smart"
-	"github.com/noahzmr/tyr/internal/source/sysfs"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/crypt"
+	"github.com/dateo/tyr/internal/source/kernellog"
+	"github.com/dateo/tyr/internal/source/raid"
+	"github.com/dateo/tyr/internal/source/smart"
+	"github.com/dateo/tyr/internal/source/sysfs"
 )
 
 // Thresholds for filesystem usage (percent).

@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Entry explains one kind of finding. Check commands may contain {dev}:

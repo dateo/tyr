@@ -11,8 +11,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/noahzmr/tyr/internal/fsck"
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/fsck"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 // runFsck lists, checks or repairs filesystems. Exit status: 0 clean or

@@ -14,13 +14,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/all"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/netpeer"
-	"github.com/noahzmr/tyr/internal/netproto"
-	"github.com/noahzmr/tyr/internal/notify"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/all"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/netpeer"
+	"github.com/dateo/tyr/internal/netproto"
+	"github.com/dateo/tyr/internal/notify"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // stressFlags are the options of `tyr stress`.

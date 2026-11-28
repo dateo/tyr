@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/execx"
 )
 
 // Record is one SMBIOS structure.

@@ -8,8 +8,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // coresDetail: the selected CPU as a key/value block (location, state,

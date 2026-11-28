@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/hostfs"
+	"github.com/dateo/tyr/internal/hostfs"
 )
 
 func lookAll(string) (string, error) { return "/usr/sbin/x", nil }

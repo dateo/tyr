@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/model"
 )
 
 const fx = "../../../testdata/fixtures/"

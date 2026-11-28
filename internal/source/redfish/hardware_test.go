@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // An HPE ProLiant Gen10 (iLO 5) behind a Smart Array P408i-a, shaped like

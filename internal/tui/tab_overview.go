@@ -9,9 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/noahzmr/tyr/internal/check"
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/report"
+	"github.com/dateo/tyr/internal/check"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/report"
 )
 
 var cardModules = []model.ModuleID{model.ModCPU, model.ModMemory, model.ModStorage, model.ModPower,

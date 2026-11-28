@@ -2,16 +2,16 @@
 package all
 
 import (
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/collector/accel"
-	"github.com/noahzmr/tyr/internal/collector/cpu"
-	"github.com/noahzmr/tyr/internal/collector/events"
-	"github.com/noahzmr/tyr/internal/collector/memory"
-	"github.com/noahzmr/tyr/internal/collector/network"
-	"github.com/noahzmr/tyr/internal/collector/power"
-	"github.com/noahzmr/tyr/internal/collector/storage"
-	"github.com/noahzmr/tyr/internal/collector/system"
-	"github.com/noahzmr/tyr/internal/model"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/collector/accel"
+	"github.com/dateo/tyr/internal/collector/cpu"
+	"github.com/dateo/tyr/internal/collector/events"
+	"github.com/dateo/tyr/internal/collector/memory"
+	"github.com/dateo/tyr/internal/collector/network"
+	"github.com/dateo/tyr/internal/collector/power"
+	"github.com/dateo/tyr/internal/collector/storage"
+	"github.com/dateo/tyr/internal/collector/system"
+	"github.com/dateo/tyr/internal/model"
 )
 
 // Collectors returns every implemented collector.

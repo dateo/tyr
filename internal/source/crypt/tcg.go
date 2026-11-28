@@ -7,8 +7,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/tyr/internal/model"
-	"github.com/noahzmr/tyr/internal/source/smart"
+	"github.com/dateo/tyr/internal/model"
+	"github.com/dateo/tyr/internal/source/smart"
 )
 
 // TCG Storage Level 0 Discovery (TCG Storage Architecture Core Spec,

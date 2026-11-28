@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/noahzmr/tyr/internal/collector"
-	"github.com/noahzmr/tyr/internal/execx"
-	"github.com/noahzmr/tyr/internal/stress"
+	"github.com/dateo/tyr/internal/collector"
+	"github.com/dateo/tyr/internal/execx"
+	"github.com/dateo/tyr/internal/stress"
 )
 
 // drive feeds the run's events into the model until it finishes; it calls
