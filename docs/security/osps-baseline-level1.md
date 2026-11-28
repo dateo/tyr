@@ -35,7 +35,12 @@ the account or the organisation rather than the repository:
 | The repository is public and Issues are on | QA-01.01, QA-01.02, GV-02.01 | the transfer keeps visibility; the script turns Issues on |
 | The scanner passes again | all | run `pvtr` against `dateo/tyr`, record it under "Scanner run" |
 
-Until then the rows below that depend on these settings say **Verify**.
+Checked on 2026-11-28 through GitHub's public API: the repository is public,
+the ruleset and private vulnerability reporting moved with it, and the old URL
+redirects. AC-03.01, AC-03.02, QA-01.01 and VM-02.01 are **Met** again. The
+organisation settings (AC-01.01, AC-02.01) and secret scanning (BR-07.01) are
+not visible without an owner's token and stay **Verify** until the owner
+confirms them.
 GitHub redirects `github.com/noahzmr/tyr`, so old links and clones keep
 working, but the official URL is `github.com/dateo/tyr` from now on.
 
@@ -84,8 +89,8 @@ read from outside; check it and record the date).
 |---|---|---|---|
 | OSPS-AC-01.01 | MFA for sensitive actions on the repository | Verify | Before the move: two-factor authentication on the owner's account (confirmed 2026-11-18). In `dateo`: the organisation must require two-factor authentication for all members (*Organisation settings › Authentication security*); `scripts/github-settings.sh` prints the setting |
 | OSPS-AC-02.01 | New collaborators get manually assigned, least privileges | Verify | In `dateo`: base permission *No permission* or *Read*, and write access granted per person or team by an owner (*Organisation settings › Member privileges*; the script prints the base permission). Contributions come as pull requests from forks and need no access |
-| OSPS-AC-03.01 | Direct commits to the primary branch are prevented | Verify | Ruleset *protect main* (target: the default branch, empty bypass list): pull request required, status check `test` must pass; its definition is in `.github/rulesets/main.json` and `scripts/github-settings.sh` applies it to `dateo/tyr`. Releases go through a pull request too (`make release-prepare`, then `make publish` pushes only the tag) |
-| OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Verify | The same ruleset restricts deletions and blocks force pushes of `main` |
+| OSPS-AC-03.01 | Direct commits to the primary branch are prevented | Met | Ruleset *protect main* (target: the default branch, empty bypass list): pull request required, status check `test` must pass; confirmed active on `dateo/tyr` on 2026-11-28 (rules: deletion, non_fast_forward, pull_request, required check `test`); its definition is in `.github/rulesets/main.json` and `scripts/github-settings.sh` applies it to `dateo/tyr`. Releases go through a pull request too (`make release-prepare`, then `make publish` pushes only the tag) |
+| OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Met | The same ruleset restricts deletions and blocks force pushes of `main` (confirmed on `dateo/tyr`, 2026-11-28) |
 | OSPS-BR-01.01 | CI sanitises untrusted metadata | Met | `.github/workflows/ci.yml`: triggers `push` (main) and `pull_request`; the pull request title and body reach the script only as environment variables (`PR_TITLE`, `PR_BODY`), never as `${{ }}` inside `run:` |
 | OSPS-BR-01.03 | CI on untrusted code has no privileged credentials | Met | `pull_request` (not `pull_request_target`): fork pull requests get no secrets; `permissions: contents: read`; the workflow uses no secrets. Releases are built locally (`make publish`), not in CI |
 | OSPS-BR-03.01 | Official project channels use encryption | Met | The only official channel is `https://github.com/dateo/tyr` (the old `https://github.com/noahzmr/tyr` redirects) (issues, releases); every project link in the documentation is `https` |
@@ -99,13 +104,13 @@ read from outside; check it and record the date).
 | OSPS-LE-02.02 | Released assets' license is OSI / FSF approved | Met | From v1.0.1 on the release archives are MPL-2.0 (v1.0.0 was published before the license) |
 | OSPS-LE-03.01 | License in `LICENSE` / `COPYING` / `LICENSES/` | Met | `LICENSE` (plain MPL-2.0 text, recognised by license scanners) |
 | OSPS-LE-03.02 | License included with the released assets | Met | `LICENSE` and `NOTICE` are in every archive, checked in `tyr_1.0.1_linux_arm64.tar.gz` |
-| OSPS-QA-01.01 | Repository publicly readable at a static URL | Verify | <https://github.com/dateo/tyr> after the transfer (public at <https://github.com/noahzmr/tyr> since 2026-11-18; GitHub redirects the old URL); GitHub recognises the license as MPL-2.0 |
+| OSPS-QA-01.01 | Repository publicly readable at a static URL | Met | <https://github.com/dateo/tyr>, public (confirmed 2026-11-28; public at <https://github.com/noahzmr/tyr> since 2026-11-18, and GitHub redirects the old URL with a 301); GitHub recognises the license as MPL-2.0 |
 | OSPS-QA-01.02 | Public record of every change: what, who, when | Met | The public Git history records author and date of every commit; changes reach `main` as pull requests |
 | OSPS-QA-02.01 | Dependency list for direct language dependencies | Met | `go.mod` / `go.sum` (Go modules); release tooling is pinned by version in `scripts/release.sh` and the `Makefile` |
 | OSPS-QA-04.01 | Multi-repository projects list their codebases | Met | Tyr is a single repository; the README's "Codebases" section says so and names what comes from other projects |
 | OSPS-QA-05.01 | No generated executable artifacts in version control | Met | The committed `tyr-linux-amd64` is removed (2026-11-18) and `/tyr-linux-*` ignored; `scripts/check-binaries.sh` fails on executables and packaged binaries in the pre-commit hook and in CI. The old file remains in the Git history |
 | OSPS-QA-05.02 | No unreviewable binary artifacts in version control | Met | Apart from the binary above, the only non-text files are about 120 tiny sysfs fixture files (`uevent`, `vpd`, `cmdline`, about 1 KB in all), generated from source by `tools/genfixture`, and the documentation's screenshots and diagrams (`docs/images/`) |
-| OSPS-VM-02.01 | Security contacts in the documentation | Verify | `SECURITY.md`: the maintainer as security contact, reporting through a private GitHub security advisory, what to include, supported versions, scope. Private vulnerability reporting is enabled (2026-11-18, before the move; `scripts/github-settings.sh` enables it on `dateo/tyr`), so the advisory form is open to reporters; no email address is needed - the Baseline accepts the forge's own reporting tool |
+| OSPS-VM-02.01 | Security contacts in the documentation | Met | `SECURITY.md`: the maintainer as security contact, reporting through a private GitHub security advisory, what to include, supported versions, scope. Private vulnerability reporting is enabled on `dateo/tyr` (confirmed 2026-11-28; `scripts/github-settings.sh` keeps it on), so the advisory form is open to reporters; no email address is needed - the Baseline accepts the forge's own reporting tool |
 
 ## Plan to reach Level 1
 
