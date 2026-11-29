@@ -7,8 +7,9 @@ maintainers or users".
 
 ## Statement
 
-As of 2026-11-18, Tyr met **all 24** OpenSSF Security Baseline Level 1
-requirements at `github.com/noahzmr/tyr`. The repository is public, `main` is
+As of 2026-11-29, Tyr meets **all 24** OpenSSF Security Baseline Level 1
+requirements at `github.com/dateo/tyr` (before the move: at
+`github.com/noahzmr/tyr` since 2026-11-18). The repository is public, `main` is
 protected by an active ruleset, v1.0.1 ships with the MPL-2.0 license, private
 vulnerability reporting and push protection are on, and `SECURITY.md`,
 `CONTRIBUTING.md` and the bug report template are in place.
@@ -39,8 +40,12 @@ Checked on 2026-11-28 through GitHub's public API: the repository is public,
 the ruleset and private vulnerability reporting moved with it, and the old URL
 redirects. AC-03.01, AC-03.02, QA-01.01 and VM-02.01 are **Met** again. The
 organisation settings (AC-01.01, AC-02.01) and secret scanning (BR-07.01) are
-not visible without an owner's token and stay **Verify** until the owner
-confirms them.
+not visible without an owner's token; the owner checked them on 2026-11-29
+(two-factor authentication required in `dateo`, base permission *No
+permission* or *Read*, secret scanning and push protection on for
+`dateo/tyr`), so all three are **Met** again. The repository has two
+collaborators, both owners. The scanner has not been rerun against
+`dateo/tyr` yet; it needs a token with `admin:org` (plan item 10).
 GitHub redirects `github.com/noahzmr/tyr`, so old links and clones keep
 working, but the official URL is `github.com/dateo/tyr` from now on.
 
@@ -87,15 +92,15 @@ read from outside; check it and record the date).
 
 | Control | Requirement (short) | Status | Evidence / what is missing |
 |---|---|---|---|
-| OSPS-AC-01.01 | MFA for sensitive actions on the repository | Verify | Before the move: two-factor authentication on the owner's account (confirmed 2026-11-18). In `dateo`: the organisation must require two-factor authentication for all members (*Organisation settings › Authentication security*); `scripts/github-settings.sh` prints the setting |
-| OSPS-AC-02.01 | New collaborators get manually assigned, least privileges | Verify | In `dateo`: base permission *No permission* or *Read*, and write access granted per person or team by an owner (*Organisation settings › Member privileges*; the script prints the base permission). Contributions come as pull requests from forks and need no access |
+| OSPS-AC-01.01 | MFA for sensitive actions on the repository | Met | Before the move: two-factor authentication on the owner's account (confirmed 2026-11-18). In `dateo`: the organisation requires two-factor authentication for all members (confirmed by the owner, 2026-11-29) (*Organisation settings › Authentication security*); `scripts/github-settings.sh` prints the setting |
+| OSPS-AC-02.01 | New collaborators get manually assigned, least privileges | Met | In `dateo`: base permission *No permission* or *Read* (confirmed by the owner, 2026-11-29; `dateo/tyr` has two collaborators, both owners), and write access granted per person or team by an owner (*Organisation settings › Member privileges*; the script prints the base permission). Contributions come as pull requests from forks and need no access |
 | OSPS-AC-03.01 | Direct commits to the primary branch are prevented | Met | Ruleset *protect main* (target: the default branch, empty bypass list): pull request required, status check `test` must pass; confirmed active on `dateo/tyr` on 2026-11-28 (rules: deletion, non_fast_forward, pull_request, required check `test`); its definition is in `.github/rulesets/main.json` and `scripts/github-settings.sh` applies it to `dateo/tyr`. Releases go through a pull request too (`make release-prepare`, then `make publish` pushes only the tag) |
 | OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Met | The same ruleset restricts deletions and blocks force pushes of `main` (confirmed on `dateo/tyr`, 2026-11-28) |
 | OSPS-BR-01.01 | CI sanitises untrusted metadata | Met | `.github/workflows/ci.yml`: triggers `push` (main) and `pull_request`; the pull request title and body reach the script only as environment variables (`PR_TITLE`, `PR_BODY`), never as `${{ }}` inside `run:` |
 | OSPS-BR-01.03 | CI on untrusted code has no privileged credentials | Met | `pull_request` (not `pull_request_target`): fork pull requests get no secrets; `permissions: contents: read`; the workflow uses no secrets. Releases are built locally (`make publish`), not in CI |
 | OSPS-BR-03.01 | Official project channels use encryption | Met | The only official channel is `https://github.com/dateo/tyr` (the old `https://github.com/noahzmr/tyr` redirects) (issues, releases); every project link in the documentation is `https` |
 | OSPS-BR-03.02 | Distribution channels are authenticated against tampering | Met | GitHub Releases over HTTPS with `SHA256SUMS`; the README's install steps download over `https` and check the sums (becomes reachable once the repository is public) |
-| OSPS-BR-07.01 | No unencrypted secrets stored in version control | Verify | GitHub secret scanning with push protection is on (confirmed by the owner, 2026-11-18, before the move; `scripts/github-settings.sh` enables it on `dateo/tyr`): a push with a recognised secret is rejected. Also gitleaks in the pre-commit hook (staged changes) and in CI (the whole history; no findings), `.gitignore` for `iso/netbox.json`, `iso/webhooks.json`, `iso/ca/` and exports, and credentials never written into snapshots |
+| OSPS-BR-07.01 | No unencrypted secrets stored in version control | Met | GitHub secret scanning with push protection is on for `dateo/tyr` (confirmed by the owner, 2026-11-29; before the move 2026-11-18; `scripts/github-settings.sh` keeps it on): a push with a recognised secret is rejected. Also gitleaks in the pre-commit hook (staged changes) and in CI (the whole history; no findings), `.gitignore` for `iso/netbox.json`, `iso/webhooks.json`, `iso/ca/` and exports, and credentials never written into snapshots |
 | OSPS-DO-01.01 | User guides for all basic functionality (after a release) | Met | `README.md` (install, quick start, requirements) and `docs/` (`usage.md`: build, remote hosts, CLI reference, exit codes, environment, keys; TUI, health checks, stress tests, acceptance and ISO, reports, NetBox, webhooks, tools) |
 | OSPS-DO-02.01 | A guide for reporting defects (after a release) | Met | `CONTRIBUTING.md` ("Reporting a bug") and the bug report template `.github/ISSUE_TEMPLATE/bug_report.yml` (version, system, command, what happened, `tyr report --format json`); the README's "Report an issue" opens it |
 | OSPS-GV-02.01 | Public mechanism for discussing changes and problems | Met | Public GitHub Issues with a bug report template, and pull requests |
@@ -148,10 +153,11 @@ In this order; each step names the requirements it closes.
    `osps-baseline` catalog, as other projects do) against `main`, update the
    statement and this table, and optionally publish a machine-readable
    `security-insights.yml` that points to this document.
-10. **After the move to dateo**: transfer the repository, run
-   `scripts/github-settings.sh`, check the organisation settings it prints,
-   run the scanner against `dateo/tyr` and turn every **Verify** back into
-   **Met** with the date.
+10. **After the move to dateo**: ~~transfer the repository, check the
+   settings and turn every **Verify** back into **Met**~~ (done 2026-11-29).
+   Still to do with an owner's token: run `scripts/github-settings.sh` (also
+   updates the About section) and rerun the scanner against `dateo/tyr`,
+   recording it under "Scanner run".
 
 Worth doing while at it, though not Level 1: pin the GitHub Actions in
 `ci.yml` to commit SHAs instead of `@v4` / `@v5`, and sign release tags or
