@@ -44,12 +44,23 @@ not visible without an owner's token; the owner checked them on 2026-11-29
 (two-factor authentication required in `dateo`, base permission *No
 permission* or *Read*, secret scanning and push protection on for
 `dateo/tyr`), so all three are **Met** again. The repository has two
-collaborators, both owners. The scanner has not been rerun against
-`dateo/tyr` yet; it needs a token with `admin:org` (plan item 10).
+collaborators, both owners. On 2026-11-29 `scripts/github-settings.sh` ran
+against `dateo/tyr` (About section, ruleset, private vulnerability reporting,
+secret scanning) and printed the organisation settings: two-factor
+authentication required, default permission *read*. The scanner then gave the
+same result as before the move (see "Scanner run").
 GitHub redirects `github.com/noahzmr/tyr`, so old links and clones keep
 working, but the official URL is `github.com/dateo/tyr` from now on.
 
 ## Scanner run
+
+2026-11-29, against `dateo/tyr` after the move: same versions, catalog and
+applicability as below, with an owner's classic token. **23 Passed**, AC-03.01
+Failed (the scanner limit explained below), BR-01.02 not run (retired). The
+scanner found the ruleset's deletion protection (AC-03.02), the organisation's
+two-factor requirement and base permission (AC-01.01, AC-02.01), secret
+scanning with push protection (BR-07.01) and the public repository (QA-01.01).
+The per-control table below is unchanged by the run.
 
 2026-11-18, against `main`: **pvtr v0.24.1** with **pvtr-github-repo-scanner
 v0.33.2**, catalog `osps-baseline` (2026-08), applicability `maturity-1`,
@@ -153,11 +164,10 @@ In this order; each step names the requirements it closes.
    `osps-baseline` catalog, as other projects do) against `main`, update the
    statement and this table, and optionally publish a machine-readable
    `security-insights.yml` that points to this document.
-10. **After the move to dateo**: ~~transfer the repository, check the
-   settings and turn every **Verify** back into **Met**~~ (done 2026-11-29).
-   Still to do with an owner's token: run `scripts/github-settings.sh` (also
-   updates the About section) and rerun the scanner against `dateo/tyr`,
-   recording it under "Scanner run".
+10. ~~**After the move to dateo**: transfer the repository, check the
+   settings, turn every **Verify** back into **Met**, run
+   `scripts/github-settings.sh` and rerun the scanner against `dateo/tyr`~~
+   (done 2026-11-29, see "Scanner run").
 
 Worth doing while at it, though not Level 1: pin the GitHub Actions in
 `ci.yml` to commit SHAs instead of `@v4` / `@v5`, and sign release tags or
