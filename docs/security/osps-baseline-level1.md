@@ -4,7 +4,7 @@ title: "OpenSSF Security Baseline Level 1 self-assessment"
 description: "Tyr's self-assessment against the 24 requirements of OpenSSF OSPS Baseline Level 1, catalog 2026-08-28, with the evidence for each."
 tags: [security, openssf, osps-baseline]
 status: stable
-timestamp: "2026-11-29T10:22:37Z"
+timestamp: "2026-12-03T12:00:00Z"
 generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
 ---
 
@@ -17,7 +17,7 @@ maintainers or users".
 
 ## Statement
 
-As of 2026-11-29, Tyr meets **all 24** OpenSSF Security Baseline Level 1
+As of 2026-12-03, Tyr meets **all 24** OpenSSF Security Baseline Level 1
 requirements at `github.com/dateo/tyr` (before the move: at
 `github.com/noahzmr/tyr` since 2026-11-18). The repository is public, `main` is
 protected by an active ruleset, v1.0.1 ships with a license (MPL-2.0; Apache-2.0 from the next release on), private
@@ -93,7 +93,7 @@ QA-04.01, QA-05.01, QA-05.02, VM-02.01.
 - **DO-01.01** failed in the first run because the scanner reads the user
   guide from a Security Insights file, which did not exist yet; with
   `security-insights.yml` declaring the quick start (README) and the
-  detailed guide (`docs/README.md`) it passes. QA-04.01 now passes too: the
+  detailed guide (`docs/index.md`) it passes. QA-04.01 now passes too: the
   file lists Tyr's single repository.
 - **AC-03.01** is a limit of the scanner, not of the protection: it counts
   a ruleset as protecting the default branch only when it has *Restrict
@@ -137,7 +137,7 @@ read from outside; check it and record the date).
 | OSPS-QA-04.01 | Multi-repository projects list their codebases | Met | Tyr is a single repository; the README's "Codebases" section says so and names what comes from other projects |
 | OSPS-QA-05.01 | No generated executable artifacts in version control | Met | The committed `tyr-linux-amd64` is removed (2026-11-18) and `/tyr-linux-*` ignored; `scripts/check-binaries.sh` fails on executables and packaged binaries in the pre-commit hook and in CI. The old file remains in the Git history |
 | OSPS-QA-05.02 | No unreviewable binary artifacts in version control | Met | Apart from the binary above, the only non-text files are about 120 tiny sysfs fixture files (`uevent`, `vpd`, `cmdline`, about 1 KB in all), generated from source by `tools/genfixture`, and the documentation's screenshots and diagrams (`docs/images/`) |
-| OSPS-VM-02.01 | Security contacts in the documentation | Met | `SECURITY.md`: the maintainer as security contact, reporting through a private GitHub security advisory, what to include, supported versions, scope. Private vulnerability reporting is enabled on `dateo/tyr` (confirmed 2026-11-28; `scripts/github-settings.sh` keeps it on), so the advisory form is open to reporters; no email address is needed - the Baseline accepts the forge's own reporting tool |
+| OSPS-VM-02.01 | Security contacts in the documentation | Met | `SECURITY.md` names *dateo security* as the security contact, reached at `info+security@dateo.io` or through a private GitHub security advisory, and says what to include, the supported versions and the scope. Private vulnerability reporting is enabled on `dateo/tyr` (confirmed 2026-11-28 and again 2026-12-03; `scripts/github-settings.sh` keeps it on), so the advisory form is open to reporters |
 
 ## Plan to reach Level 1
 
