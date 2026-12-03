@@ -24,9 +24,10 @@ protected by an active ruleset, v1.0.1 ships with the MPL-2.0 license, private
 vulnerability reporting and push protection are on, and `SECURITY.md`,
 `CONTRIBUTING.md` and the bug report template are in place.
 
-The build pipeline is in good shape: CI runs on `pull_request` only, with
-read-only permissions and no secrets, and passes untrusted pull request text
-through environment variables instead of into the script.
+The build pipeline is in good shape: CI runs on `push` to `main` and on
+`pull_request` (not `pull_request_target`), with read-only permissions and no
+secrets, and passes untrusted pull request text through environment variables
+instead of into the script.
 
 ## Move to dateo (2026-11-28)
 
