@@ -51,6 +51,9 @@ jobs:
           go vet ./...
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
+      - name: Documentation (OKF bundle, links, description)
+        run: make docs-check
+
       - name: Unit tests
         run: go test -count=1 ./...
 

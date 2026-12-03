@@ -7,6 +7,11 @@ project_name: tyr
 # dist/ also holds `make cross` binaries and ISOs; --clean only empties this
 dist: dist/release
 
+# The licence texts of the linked third-party modules, for the archives.
+before:
+  hooks:
+    - sh scripts/third-party-licenses.sh dist/third-party-licenses
+
 builds:
   - id: tyr
     main: ./cmd/tyr
@@ -35,6 +40,8 @@ archives:
       - README.md
       - CHANGELOG.md
       - docs/*.md
+      - src: dist/third-party-licenses/**/*
+        dst: third-party-licenses
 
 checksum:
   name_template: SHA256SUMS

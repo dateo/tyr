@@ -14,13 +14,12 @@
   <a href="https://github.com/dateo/tyr/releases"><img src="https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-1f5fd1" alt="Linux amd64 and arm64"></a>
 </p>
 
-Tyr reads what a Linux server or workstation is made of: every CPU, DIMM,
-disk, RAID set, port, transceiver, GPU, PSU and fan, with vendor, part
-number, serial and firmware. It checks each part against its own limits and
-then loads CPU, memory, storage and network under a guard that watches
-temperatures, machine checks and ECC errors, ending in one verdict per
-machine. It is one static binary with a terminal UI: copy it to a host, run
-it, and take the report home.
+Tyr takes inventory of the hardware of Linux servers and workstations, checks each part against its own limits, and stress-tests it to one verdict per machine.
+It reads every CPU, DIMM, disk, RAID set, port, transceiver, GPU, PSU and
+fan, with vendor, part number, serial and firmware, and loads CPU, memory,
+storage and network under a guard that watches temperatures, machine checks
+and ECC errors. It is one static binary with a terminal UI: copy it to a
+host, run it, and take the report home.
 
 <table>
   <tr>
@@ -146,7 +145,7 @@ fallbacks. Which tool adds what and how to install it:
 Collectors read the host in parallel into one snapshot; thresholds turn
 readings into OK / WARN / CRIT findings. The TUI, the CLI and the stress
 engine all work from that snapshot, and the report renderer turns saved JSON
-into Markdown. [docs/](docs/README.md) has the deep dives:
+into Markdown. [docs/](docs/index.md) has the deep dives:
 [architecture](docs/architecture.md), [health checks](docs/health-checks.md),
 [stress tests](docs/stress-tests.md), [acceptance and the ISO](docs/acceptance.md),
 [reports](docs/reports.md), [NetBox](docs/netbox.md) and

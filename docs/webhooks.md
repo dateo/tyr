@@ -1,3 +1,18 @@
+---
+type: Reference
+title: "Webhooks"
+description: "The webhook notifications that Tyr's tests send: events, formats, settings, environment variables and their use on the ISO."
+tags: [webhooks, notifications, integration]
+status: stable
+timestamp: "2026-11-18T08:43:19Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/notify/event.go
+  - internal/notify/send.go
+  - internal/notify/config.go
+  - cmd/tyr/notify.go
+---
+
 # Webhooks
 
 Tests tell a webhook how they are doing: when they start, at once when a
@@ -141,3 +156,10 @@ A `webhooks.json` on the `TYR-RESULTS` stick replaces the built-in file.
 With webhooks set the ISO switches DHCP on. The build checks the settings
 (`tyr notify --validate`). URLs, tokens and secrets are in the image: keep
 such an ISO in-house.
+
+# Citations
+
+1. `internal/notify/event.go`: the events and their levels.
+2. `internal/notify/send.go`: the formats, delivery and retries.
+3. `internal/notify/config.go`: the settings and environment variables.
+4. `cmd/tyr/notify.go`: how the commands send events.

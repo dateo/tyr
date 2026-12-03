@@ -1,6 +1,55 @@
+---
+type: Concept
+title: "Architecture"
+description: "How Tyr is built: one Go binary whose sources and collectors fill a single snapshot that the TUI, the CLI, the stress engine, the acceptance test and the reports read."
+tags: [architecture, packages, snapshot]
+status: stable
+timestamp: "2026-11-18T12:55:23Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - cmd/tyr/main.go
+  - internal/model
+  - internal/source
+  - internal/collector
+  - internal/check/check.go
+  - internal/stress
+  - internal/report
+  - internal/tui
+---
+
 # Architecture
 
-![Tyr architecture](images/architecture.svg)
+```mermaid
+flowchart LR
+    linux["Linux interfaces<br/>sysfs · hwmon · procfs"]
+    tools["Tools<br/>dmidecode · smartctl"]
+    bmc["BMC<br/>IPMI · Redfish, read-only"]
+    subgraph bin["tyr binary (CGO-free, static)"]
+        col["Collectors<br/>8 modules, parallel"]
+        chk["Thresholds<br/>limits · Tjmax · SMART"]
+        snap[("Snapshot<br/>model · JSON")]
+        tui["TUI<br/>Bubble Tea v2"]
+        cli["CLI<br/>report · history · view"]
+        stress["Stress engine<br/>baseline · guard · verdict"]
+        render["Report renderer<br/>Markdown · Mermaid"]
+    end
+    term["Terminal<br/>glamour · clipboard"]
+    files[("JSON files<br/>snapshots · results")]
+    md["Markdown<br/>GitLab · glow"]
+    linux ==> col
+    tools --> col
+    bmc -. fallback .-> col
+    col -- readings --> chk
+    col ==> snap
+    snap ==> tui
+    snap --> cli
+    snap -- "before / after" --> stress
+    tui ==> term
+    stress -- result --> files
+    cli -- json --> files
+    files -. history .-> render
+    render ==> md
+```
 
 Tyr is one Go binary without cgo. Everything it knows about a host goes into a
 single `model.Snapshot`; the TUI, the CLI, the stress engine and the reports all
@@ -153,3 +202,14 @@ any of them back (see [reports.md](reports.md)).
 - **Nothing silent.** Unusable sources are listed with their reason.
 - **Limits of the part first.** A sensor's own threshold wins; defaults fill gaps.
 - **Status without colour.** Glyph and word for every status.
+
+# Citations
+
+1. `cmd/tyr/main.go`: the commands and how they reach the packages.
+2. `internal/model`: the `Snapshot`, its sections, sensors, findings and JSON schema.
+3. `internal/source`: the readers for sysfs, SMBIOS, SMART, IPMI, Redfish, RAID, PCI, GPUs, kernel log, network and encryption.
+4. `internal/collector`: the collectors that combine sources into sections, run in parallel.
+5. `internal/check/check.go`: the thresholds that turn readings into a status.
+6. `internal/stress`: the stress engine.
+7. `internal/report`: the report renderer.
+8. `internal/tui`: the terminal UI.

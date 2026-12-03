@@ -1,3 +1,13 @@
+---
+type: Design
+title: "Tyr: Design Proposal (Step 1)"
+description: "The original design proposal for Tyr, kept for its reasoning: package structure, shared data model, JSON schema and the stress-test interface."
+tags: [design, proposal, history]
+status: deprecated
+timestamp: "2026-11-28T13:44:31Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+---
+
 # Tyr: Design Proposal (Step 1)
 
 Status: **historical** - the original proposal, kept for its reasoning. It

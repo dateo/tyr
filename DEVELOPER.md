@@ -238,11 +238,14 @@ on each new kind of server and fix the reader, not the comparison.
 
 ## 6. Diagrams
 
-Architecture pictures are [archify](https://github.com/tt-a1i/archify)
-diagrams; in-text flows, sequences and charts are Mermaid, which GitHub and
-GitLab render.
+Diagrams in `docs/` are Mermaid code blocks, which GitHub and GitLab render
+(the OKF rule, `make docs-check`). The overview pictures are also
+[archify](https://github.com/tt-a1i/archify) diagrams: the README embeds the
+architecture SVG, and the Mermaid blocks in `docs/architecture.md`,
+`docs/stress-tests.md` and `docs/reports.md` follow the same JSON sources;
+change both together.
 
-| Source | Page | Image the docs embed |
+| Source | Page | Exported SVG |
 |---|---|---|
 | `docs/diagrams/architecture.architecture.json` | `docs/diagrams/architecture.html` | `docs/images/architecture.svg` |
 | `docs/diagrams/stress-lifecycle.lifecycle.json` | `docs/diagrams/stress-lifecycle.html` | `docs/images/stress-lifecycle.svg` |
@@ -270,8 +273,11 @@ TUI screenshots in `docs/images/tui/` come from the golden fixture at 120×40.
 2. no executables or packaged binaries in the tree (`scripts/check-binaries.sh`)
 3. no secrets anywhere in the history (gitleaks, pinned)
 4. gofmt, `go vet`, staticcheck
-5. `go test ./...`
-6. `make cross` (static amd64 and arm64)
+5. `make docs-check`: `docs/` is a clean OKF bundle (`tools/docscheck`,
+   rules in [docs/okf-types.md](docs/okf-types.md)), and the README's first
+   sentence is the description in `.github/about.json`
+6. `go test ./...`
+7. `make cross` (static amd64 and arm64)
 
 `main` changes only through pull requests, and the `test` job must pass
 before one is merged (see [the assessment](docs/security/osps-baseline-level1.md)
@@ -311,7 +317,10 @@ choose the next version.
 
 A release is the tag `vX.Y.Z` and a GitHub release with
 `tyr_X.Y.Z_linux_amd64.tar.gz`, `tyr_X.Y.Z_linux_arm64.tar.gz` (the static
-binary, README, CHANGELOG, docs) and `SHA256SUMS`. Its notes are the
+binary, LICENSE, NOTICE, README, CHANGELOG, docs, and in
+`third-party-licenses/` the licence texts of the Go standard library and every
+module linked into the binary, written by `scripts/third-party-licenses.sh`
+with go-licenses) and `SHA256SUMS`. Its notes are the
 highlights written by hand in `CHANGELOG.md` plus the commits since the last
 release, grouped by their area (`storage: …` → Storage, `tui: …` → TUI;
 `tools/relnotes` holds the mapping).

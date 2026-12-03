@@ -1,3 +1,16 @@
+---
+type: Reference
+title: "Using Tyr"
+description: "The reference behind the README: building and installing Tyr, running it on remote hosts and Kubernetes nodes, every command and flag, exit codes, environment variables, keys and terms."
+tags: [usage, cli, install]
+status: stable
+timestamp: "2026-11-28T14:01:15Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - cmd/tyr/main.go
+  - Makefile
+---
+
 # Using Tyr
 
 The reference behind the [README](../README.md): building and installing,
@@ -225,3 +238,8 @@ All keys per tab: [tui.md](tui.md).
 | **Sparse file** | a file whose unwritten parts take no space on disk: its apparent size is larger than its size on disk |
 | **Longhorn** | Kubernetes block storage: each volume is an iSCSI target (v1 engine) on the node using it, its replicas are files in the nodes' data paths (`/var/lib/longhorn`) |
 | **multipathd** | the daemon that joins several paths to one device; it must not claim Longhorn's devices |
+
+# Citations
+
+1. `cmd/tyr/main.go`: the commands, flags and exit codes.
+2. `Makefile`: the build, install and cross targets.
