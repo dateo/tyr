@@ -1,3 +1,17 @@
+---
+type: Reference
+title: "The TUI"
+description: "Every tab, view and key of Tyr's terminal UI, with its layouts and themes."
+tags: [tui, keys, themes]
+status: stable
+timestamp: "2026-11-18T13:10:58Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/tui/app.go
+  - internal/tui/components.go
+  - internal/tui/docview.go
+---
+
 # The TUI
 
 ```bash
@@ -148,3 +162,9 @@ dark, light and NO_COLOR show the same text.
 | ![Offline CPU](images/tui/cpu-offline.png) | ![Alert explained](images/tui/alert-explain.png) |
 | ![Stress form](images/tui/stress-form.png) | ![Reports dialog](images/tui/reports-dialog.png) |
 | ![Help](images/tui/help.png) | |
+
+# Citations
+
+1. `internal/tui/app.go`: the tabs, keys and layouts.
+2. `internal/tui/components.go`: the shared views.
+3. `internal/tui/docview.go`: the document viewer.

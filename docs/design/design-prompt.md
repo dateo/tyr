@@ -1,3 +1,13 @@
+---
+type: Design
+title: "Prompt for the design tool: Tyr TUI redesign"
+description: "The brief for the design tool that asked for a redesign of Tyr's terminal UI, with screenshots of the screens before it."
+tags: [design, tui, brief]
+status: draft
+timestamp: "2026-11-16T14:36:24Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+---
+
 # Prompt for the design tool: Tyr TUI redesign
 
 Paste everything below the line into the design tool. Attach the screenshots in

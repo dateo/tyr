@@ -1,3 +1,19 @@
+---
+type: Concept
+title: "NetBox"
+description: "What Tyr writes to NetBox (device, interfaces, inventory items, tags and journal entries), its settings, tag rules and facts, and how the ISO uses it."
+tags: [netbox, inventory, integration]
+status: stable
+timestamp: "2026-11-18T10:48:00Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/netbox/sync.go
+  - internal/netbox/facts.go
+  - internal/netbox/expr.go
+  - internal/netbox/config.go
+  - cmd/tyr/netbox.go
+---
+
 # NetBox
 
 Tyr writes what it knows about a machine into NetBox: the device, its
@@ -230,3 +246,11 @@ kernel command line turns it off.
 The token is in the image: anyone with the ISO can read it. Use a token that
 can write only what Tyr writes, and keep such an ISO in-house like one with
 vendor tools.
+
+# Citations
+
+1. `internal/netbox/sync.go`: what is written and in which order.
+2. `internal/netbox/facts.go`: the facts taken from a snapshot and a verdict.
+3. `internal/netbox/expr.go`: the tag rule expressions.
+4. `internal/netbox/config.go`: the settings.
+5. `cmd/tyr/netbox.go`: `tyr netbox` and its flags.

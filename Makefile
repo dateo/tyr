@@ -11,7 +11,7 @@ DIST        := dist
 
 export CGO_ENABLED=0
 
-.PHONY: all build install uninstall run demo test test-short live lint fmt fixtures golden ll-table cross iso iso-arm64 diagrams clean \
+.PHONY: all build install uninstall run demo test test-short live lint fmt fixtures golden ll-table cross iso iso-arm64 diagrams docs-check clean \
 	release-notes release-snapshot release-prepare publish publish-retry release-notes-update
 
 PREFIX  ?= /usr/local
@@ -119,7 +119,8 @@ iso-arm64:
 	iso/build.sh arm64
 
 # Re-render the archify diagrams (docs/diagrams/*.json → .html) and export
-# the dual-theme SVGs the docs embed. ARCHIFY points at an archify checkout
+# the dual-theme SVGs (the README embeds architecture.svg; docs/ pages use
+# Mermaid). ARCHIFY points at an archify checkout
 # (https://github.com/tt-a1i/archify).
 diagrams:
 	@for f in docs/diagrams/*.json; do \
@@ -129,6 +130,12 @@ diagrams:
 		python3 scripts/export-diagram.py docs/diagrams/$$base.html docs/images/$$base.svg || exit 1; \
 		echo "docs/images/$$base.svg"; \
 	done
+
+# docs/ is an OKF bundle: frontmatter, types (docs/okf-types.md), sources and
+# citations, indexes, log, links, Mermaid diagrams; the README's first
+# sentence is the GitHub description (.github/about.json).
+docs-check:
+	go run ./tools/docscheck
 
 clean:
 	rm -rf $(DIST)

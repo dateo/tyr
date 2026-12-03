@@ -1,3 +1,13 @@
+---
+type: Reference
+title: "OpenSSF Security Baseline Level 1 self-assessment"
+description: "Tyr's self-assessment against the 24 requirements of OpenSSF OSPS Baseline Level 1, catalog 2026-08-28, with the evidence for each."
+tags: [security, openssf, osps-baseline]
+status: stable
+timestamp: "2026-11-29T10:22:37Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+---
+
 # OpenSSF Security Baseline Level 1 self-assessment
 
 Tyr is assessed against the [OpenSSF Open Source Project Security Baseline](https://baseline.openssf.org/)
@@ -14,9 +24,10 @@ protected by an active ruleset, v1.0.1 ships with the MPL-2.0 license, private
 vulnerability reporting and push protection are on, and `SECURITY.md`,
 `CONTRIBUTING.md` and the bug report template are in place.
 
-The build pipeline is in good shape: CI runs on `pull_request` only, with
-read-only permissions and no secrets, and passes untrusted pull request text
-through environment variables instead of into the script.
+The build pipeline is in good shape: CI runs on `push` to `main` and on
+`pull_request` (not `pull_request_target`), with read-only permissions and no
+secrets, and passes untrusted pull request text through environment variables
+instead of into the script.
 
 ## Move to dateo (2026-11-28)
 

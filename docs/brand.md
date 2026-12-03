@@ -1,3 +1,13 @@
+---
+type: Reference
+title: "Brand"
+description: "The tyr mark Load t by dateo: its files, colours, sizes and terminal banners."
+tags: [brand, logo]
+status: stable
+timestamp: "2026-11-28T13:59:26Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+---
+
 # Brand
 
 tyr is a dateo open-source project and carries the dateo family's brand: the

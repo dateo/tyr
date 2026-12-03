@@ -8,6 +8,8 @@ advisories - not in a public issue, pull request or discussion:
 **<https://github.com/dateo/tyr/security/advisories/new>**
 (the repository's *Security* tab → *Report a vulnerability*)
 
+If you cannot use GitHub, e-mail **<info+security@dateo.io>** instead.
+
 Only the maintainers see the report. Please include:
 
 - the Tyr version (`tyr version`) and how it runs: TUI, `tyr report`,
@@ -20,7 +22,7 @@ Only the maintainers see the report. Please include:
 
 | Who | Role | Contact |
 |---|---|---|
-| Noah Zeumer ([noahzmr](https://github.com/noahzmr)) | maintainer | GitHub security advisory (above) |
+| dateo security | security contact | <info+security@dateo.io>, or a GitHub security advisory (above) |
 
 ## What happens next
 
