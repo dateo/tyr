@@ -21,6 +21,10 @@ them into its section and adds the commits grouped by area. -->
   unchanged.
 - **Brand**: the tyr mark by dateo, with terminal banners
   ([docs/brand.md](docs/brand.md)).
+- **License**: Tyr is relicensed under the Apache License 2.0; releases up
+  to v1.0.1 stay under the Mozilla Public License 2.0. `NOTICE` keeps the
+  copyright and the libraries Tyr is built with, the third-party names
+  moved to `TRADEMARKS.md`; the archives carry all three.
 
 ## [1.0.1] - 2026-11-18
 

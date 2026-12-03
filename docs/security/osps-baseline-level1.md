@@ -10,7 +10,7 @@ maintainers or users".
 As of 2026-11-29, Tyr meets **all 24** OpenSSF Security Baseline Level 1
 requirements at `github.com/dateo/tyr` (before the move: at
 `github.com/noahzmr/tyr` since 2026-11-18). The repository is public, `main` is
-protected by an active ruleset, v1.0.1 ships with the MPL-2.0 license, private
+protected by an active ruleset, v1.0.1 ships with a license (MPL-2.0; Apache-2.0 from the next release on), private
 vulnerability reporting and push protection are on, and `SECURITY.md`,
 `CONTRIBUTING.md` and the bug report template are in place.
 
@@ -115,12 +115,12 @@ read from outside; check it and record the date).
 | OSPS-DO-01.01 | User guides for all basic functionality (after a release) | Met | `README.md` (install, quick start, requirements) and `docs/` (`usage.md`: build, remote hosts, CLI reference, exit codes, environment, keys; TUI, health checks, stress tests, acceptance and ISO, reports, NetBox, webhooks, tools) |
 | OSPS-DO-02.01 | A guide for reporting defects (after a release) | Met | `CONTRIBUTING.md` ("Reporting a bug") and the bug report template `.github/ISSUE_TEMPLATE/bug_report.yml` (version, system, command, what happened, `tyr report --format json`); the README's "Report an issue" opens it |
 | OSPS-GV-02.01 | Public mechanism for discussing changes and problems | Met | Public GitHub Issues with a bug report template, and pull requests |
-| OSPS-GV-03.01 | Documented contribution process (or "not accepted") | Met | `CONTRIBUTING.md`: issues first for larger changes, fork and pull request against `main`, hooks, tests and documentation, commit messages, maintainer review, MPL-2.0 for contributions |
-| OSPS-LE-02.01 | Source code license is OSI / FSF approved | Met | Mozilla Public License 2.0 (OSI-approved), the same as the owner's other projects; brand-free, third-party names and libraries in `NOTICE` |
-| OSPS-LE-02.02 | Released assets' license is OSI / FSF approved | Met | From v1.0.1 on the release archives are MPL-2.0 (v1.0.0 was published before the license) |
-| OSPS-LE-03.01 | License in `LICENSE` / `COPYING` / `LICENSES/` | Met | `LICENSE` (plain MPL-2.0 text, recognised by license scanners) |
-| OSPS-LE-03.02 | License included with the released assets | Met | `LICENSE` and `NOTICE` are in every archive, checked in `tyr_1.0.1_linux_arm64.tar.gz` |
-| OSPS-QA-01.01 | Repository publicly readable at a static URL | Met | <https://github.com/dateo/tyr>, public (confirmed 2026-11-28; public at <https://github.com/noahzmr/tyr> since 2026-11-18, and GitHub redirects the old URL with a 301); GitHub recognises the license as MPL-2.0 |
+| OSPS-GV-03.01 | Documented contribution process (or "not accepted") | Met | `CONTRIBUTING.md`: issues first for larger changes, fork and pull request against `main`, hooks, tests and documentation, commit messages, maintainer review, Apache-2.0 for contributions |
+| OSPS-LE-02.01 | Source code license is OSI / FSF approved | Met | Apache License 2.0 (OSI-approved) since 2026-12-03, before that Mozilla Public License 2.0 (also OSI-approved); copyright and libraries in `NOTICE`, third-party names in `TRADEMARKS.md` |
+| OSPS-LE-02.02 | Released assets' license is OSI / FSF approved | Met | Releases after v1.0.1 are Apache-2.0; v1.0.1 stays MPL-2.0 (both OSI-approved; v1.0.0 was published before the license) |
+| OSPS-LE-03.01 | License in `LICENSE` / `COPYING` / `LICENSES/` | Met | `LICENSE` (plain Apache-2.0 text, recognised by license scanners) |
+| OSPS-LE-03.02 | License included with the released assets | Met | `LICENSE` and `NOTICE` are in every archive, checked in `tyr_1.0.1_linux_arm64.tar.gz`; `TRADEMARKS.md` joins them from the next release |
+| OSPS-QA-01.01 | Repository publicly readable at a static URL | Met | <https://github.com/dateo/tyr>, public (confirmed 2026-11-28; public at <https://github.com/noahzmr/tyr> since 2026-11-18, and GitHub redirects the old URL with a 301); GitHub recognised the license as MPL-2.0; after the relicensing it should show Apache-2.0 |
 | OSPS-QA-01.02 | Public record of every change: what, who, when | Met | The public Git history records author and date of every commit; changes reach `main` as pull requests |
 | OSPS-QA-02.01 | Dependency list for direct language dependencies | Met | `go.mod` / `go.sum` (Go modules); release tooling is pinned by version in `scripts/release.sh` and the `Makefile` |
 | OSPS-QA-04.01 | Multi-repository projects list their codebases | Met | Tyr is a single repository; the README's "Codebases" section says so and names what comes from other projects |
@@ -133,7 +133,8 @@ read from outside; check it and record the date).
 In this order; each step names the requirements it closes.
 
 1. ~~Choose and add a license~~ (LE-02.01, LE-03.01): done 2026-11-18,
-   MPL-2.0 with `NOTICE` and `COPYRIGHT_HEADER.txt`.
+   MPL-2.0 with `NOTICE` and `COPYRIGHT_HEADER.txt`; relicensed under
+   Apache-2.0 on 2026-12-03 (releases up to v1.0.1 stay MPL-2.0).
 2. ~~Ship the license with the releases~~ (done: v1.0.1, 2026-11-18) (LE-02.02, LE-03.02): `LICENSE`
    and `NOTICE` are in `archives.files`; publish the next release (v1.0.1
    or later). v1.0.0 stays as published, without a license; its CHANGELOG
