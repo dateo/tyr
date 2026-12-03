@@ -1,3 +1,17 @@
+---
+type: Reference
+title: "Health checks"
+description: "Every health-check module of Tyr: its data sources, the checks it runs, the limits it applies and the findings it reports."
+tags: [health-checks, findings, limits]
+status: stable
+timestamp: "2026-11-18T12:55:23Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/check/check.go
+  - internal/collector
+  - internal/explain/explain.go
+---
+
 # Health checks
 
 Every module turns readings into findings with a status. The host's status is
@@ -560,3 +574,9 @@ work without. The self-encrypting drive state, LUKS ciphers and the ext
 superblock (last check, error count of an unmounted filesystem) need root;
 which layers encrypt what does not. Checking and repairing filesystems needs
 root. The offline-core test always needs root.
+
+# Citations
+
+1. `internal/check/check.go`: the statuses and thresholds.
+2. `internal/collector`: the modules, their sources and findings.
+3. `internal/explain/explain.go`: the alert catalog behind each finding code.

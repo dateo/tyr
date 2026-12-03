@@ -1,3 +1,13 @@
+---
+type: Reference
+title: "OpenSSF Security Baseline Level 1 self-assessment"
+description: "Tyr's self-assessment against the 24 requirements of OpenSSF OSPS Baseline Level 1, catalog 2026-08-28, with the evidence for each."
+tags: [security, openssf, osps-baseline]
+status: stable
+timestamp: "2026-11-29T10:22:37Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+---
+
 # OpenSSF Security Baseline Level 1 self-assessment
 
 Tyr is assessed against the [OpenSSF Open Source Project Security Baseline](https://baseline.openssf.org/)

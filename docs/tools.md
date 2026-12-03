@@ -1,3 +1,17 @@
+---
+type: Reference
+title: "External tools"
+description: "The external tools Tyr can use, what it reads by itself instead, what to install from the distribution or the vendor, and their official documentation."
+tags: [tools, dependencies, smartctl, ipmi]
+status: stable
+timestamp: "2026-11-18T12:55:23Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/source
+  - internal/execx
+  - iso/build.sh
+---
+
 # External tools
 
 Tyr is one static binary and runs without any of the tools below. Each one
@@ -148,3 +162,9 @@ run them.
 | `multipath` | which device multipathd holds; its blacklist (`multipath -t`) | package `multipath-tools` / `device-mapper-multipath` |
 | `nvme` | NVMe-oF subsystems and paths (`nvme list-subsys`) | package `nvme-cli` |
 | `longhornctl` | Longhorn's own node preflight (`longhornctl check preflight`) with the cluster | [github.com/longhorn/cli](https://github.com/longhorn/cli) |
+
+# Citations
+
+1. `internal/source`: which data each source reads natively and which tool it falls back to.
+2. `internal/execx`: how tools are run: without a shell, with deadlines.
+3. `iso/build.sh`: the tools the ISO carries.

@@ -1,6 +1,50 @@
+---
+type: Concept
+title: "Reports and history"
+description: "Tyr's Markdown and JSON reports for hosts, stress runs and history, their Mermaid charts, and how to view, save and copy them."
+tags: [reports, history, markdown, mermaid]
+status: stable
+timestamp: "2026-11-18T12:55:23Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/report/load.go
+  - internal/report/health.go
+  - internal/report/run.go
+  - internal/report/history.go
+  - internal/report/charts.go
+  - internal/report/age.go
+  - internal/tui/clipboard.go
+---
+
 # Reports and history
 
-![Reports](images/reports.svg)
+```mermaid
+flowchart LR
+    subgraph sources["Sources"]
+        live["Live host<br/>tyr report"]
+        snaps[("Snapshots<br/>report --format json")]
+        runs[("Stress results<br/>runs/*.json")]
+    end
+    load["Loader<br/>files + dirs, skips other JSON"]
+    subgraph build["Build"]
+        host["Host report<br/>health · cores"]
+        run["Run report<br/>charts · verdict"]
+        hist["History<br/>timeline · trends"]
+    end
+    subgraph outputs["Outputs"]
+        md["Markdown<br/>Mermaid charts"]
+        term["Terminal<br/>view · sparklines"]
+        json[("JSON<br/>for tools")]
+    end
+    live == snapshot ==> host
+    snaps -- snapshots --> load
+    runs -- results --> load
+    load -- one run --> run
+    load -- per host --> hist
+    host == report ==> md
+    run -- page --> term
+    hist -. history .-> json
+```
 
 Tyr writes three kinds of report, each as Markdown and JSON, from the live host
 or from saved JSON:
@@ -140,3 +184,13 @@ OSC 52 works in kitty, WezTerm, foot, iTerm2, Windows Terminal and tmux (with
 `set -g set-clipboard on`). GNOME Terminal and Ptyxis ignore it; locally Tyr
 then relies on the clipboard tool, over SSH the footer says to save the report
 instead. Some terminals cut very large OSC 52 copies (above about 100 kB).
+
+# Citations
+
+1. `internal/report/load.go`: loading snapshots and results from files and folders.
+2. `internal/report/health.go`: the host report.
+3. `internal/report/run.go`: the run report.
+4. `internal/report/history.go`: the history.
+5. `internal/report/charts.go`: the Mermaid charts.
+6. `internal/report/age.go`: age and power-on figures.
+7. `internal/tui/clipboard.go`: copying to the clipboard or through OSC 52.

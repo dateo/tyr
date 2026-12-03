@@ -146,7 +146,7 @@ fallbacks. Which tool adds what and how to install it:
 Collectors read the host in parallel into one snapshot; thresholds turn
 readings into OK / WARN / CRIT findings. The TUI, the CLI and the stress
 engine all work from that snapshot, and the report renderer turns saved JSON
-into Markdown. [docs/](docs/README.md) has the deep dives:
+into Markdown. [docs/](docs/index.md) has the deep dives:
 [architecture](docs/architecture.md), [health checks](docs/health-checks.md),
 [stress tests](docs/stress-tests.md), [acceptance and the ISO](docs/acceptance.md),
 [reports](docs/reports.md), [NetBox](docs/netbox.md) and

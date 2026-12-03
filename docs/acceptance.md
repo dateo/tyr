@@ -1,3 +1,20 @@
+---
+type: Concept
+title: "Acceptance test and the Tyr ISO"
+description: "The acceptance test `tyr accept` with its profiles, limits files and single verdict, and how to build and boot the Tyr ISO that runs it."
+tags: [acceptance, iso, verdict, burn-in]
+status: stable
+timestamp: "2026-11-18T13:16:16Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/accept
+  - internal/acceptui
+  - cmd/tyr/accept.go
+  - internal/isobuild
+  - iso/build.sh
+  - iso/grub.cfg
+---
+
 # Acceptance test and the Tyr ISO
 
 Is this machine fit for production? `tyr accept` answers that with one
@@ -269,3 +286,12 @@ binfmt once: `sudo apt install qemu-user-binfmt`.
 
 What goes into the image: `iso/builder.sh` (packages), `iso/overlay/`
 (services, network, the `tyr-live` script), `iso/grub.cfg` (boot menu).
+
+# Citations
+
+1. `internal/accept`: profiles, limits and the verdict.
+2. `internal/acceptui`: the live view on a terminal.
+3. `cmd/tyr/accept.go`: `tyr accept` and its flags.
+4. `internal/isobuild`: building the ISO from the TUI and writing a stick.
+5. `iso/build.sh`: the ISO build.
+6. `iso/grub.cfg`: the boot menu.

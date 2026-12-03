@@ -1,6 +1,52 @@
+---
+type: Concept
+title: "Stress tests"
+description: "How a Tyr stress test runs from plan to verdict: the lifecycle, the engines, the guard that stops a run, the verdicts, the network peer and the torture test."
+tags: [stress-tests, guard, verdict, burn-in]
+status: stable
+timestamp: "2026-11-18T08:43:19Z"
+generated: {by: docs-agent/1, at: "2026-12-03T10:00:00Z"}
+sources:
+  - internal/stress/run.go
+  - internal/stress/engines.go
+  - internal/stress/guard.go
+  - internal/stress/torture.go
+  - internal/stress/offlinecore.go
+  - internal/workload
+  - internal/netpeer
+  - cmd/tyr/stress.go
+---
+
 # Stress tests
 
-![Stress test lifecycle](images/stress-lifecycle.svg)
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Plan: form, S, F, CLI" as plan
+    state "Baseline: snapshot before" as baseline
+    state "Load: workers + guard, 1 s samples" as load
+    state "After: snapshot + diff" as after
+    state "Verdict: result JSON" as verdict
+    state "Guard trips: limit+5, MCE, UE" as guard
+    state "esc: user aborts" as esc
+    state "Blocked: no peer, too hot" as blocked
+    state "PASS / WARN (exit 0 / 1)" as pass
+    state "FAIL (exit 2)" as fail
+    state "ABORTED (exit 3)" as aborted
+    [*] --> plan
+    plan --> baseline
+    baseline --> load
+    load --> after
+    after --> verdict
+    verdict --> pass
+    verdict --> fail
+    load --> guard
+    guard --> fail
+    load --> esc
+    esc --> aborted
+    plan --> blocked
+    blocked --> aborted
+```
 
 A stress test loads one component - or all of them, one after another - while
 Tyr watches the whole machine, then compares the machine before and after. The
@@ -236,3 +282,14 @@ online, unless a boot unit takes it out).
 
 While a test runs the other tabs stay live; `esc` on the Stress tab aborts it
 cleanly, `q` is blocked, `ctrl+c` stops the test and quits.
+
+# Citations
+
+1. `internal/stress/run.go`: the lifecycle from baseline to verdict.
+2. `internal/stress/engines.go`: the engines per component.
+3. `internal/stress/guard.go`: the guard rules that stop a run.
+4. `internal/stress/torture.go`: the torture test.
+5. `internal/stress/offlinecore.go`: testing offline cores.
+6. `internal/workload`: the verified compute kernels.
+7. `internal/netpeer`: the network peer.
+8. `cmd/tyr/stress.go`: `tyr stress` and its flags.

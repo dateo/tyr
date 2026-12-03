@@ -32,7 +32,7 @@ project:
       https://github.com/dateo/tyr/security/advisories/new
   documentation:
     quickstart-guide: https://github.com/dateo/tyr/blob/main/README.md#quick-start
-    detailed-guide: https://github.com/dateo/tyr/blob/main/docs/README.md
+    detailed-guide: https://github.com/dateo/tyr/blob/main/docs/index.md
 
 repository:
   url: https://github.com/dateo/tyr
