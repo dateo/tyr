@@ -36,6 +36,7 @@ archives:
     files:
       - LICENSE
       - NOTICE
+      - TRADEMARKS.md
       - README.md
       - CHANGELOG.md
       - docs/*.md

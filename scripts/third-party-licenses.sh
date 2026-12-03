@@ -5,11 +5,10 @@
 # Created: 2026-12-03
 # Updated: 2026-12-03
 #
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# Licensed under the Apache License, Version 2.0 (see LICENSE or
+# https://www.apache.org/licenses/LICENSE-2.0).
 #
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: Apache-2.0
 
 # Writes the licence texts (LICENSE, COPYING, NOTICE files) of every
 # third-party Go module linked into the tyr binary to DIR, one folder per

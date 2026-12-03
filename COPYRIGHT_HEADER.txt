@@ -10,9 +10,9 @@ used in this repository.
   Project:    Tyr
   Owner:      dateo GmbH
   Created:    2026-11-18
-  Updated:    2026-11-28
-  License:    MPL-2.0  (see LICENSE)
-  Notice:     see NOTICE for third-party names and software
+  Updated:    2026-12-03
+  License:    Apache-2.0  (see LICENSE)
+  Notice:     see NOTICE for third-party software, TRADEMARKS.md for names
 
 --------------------------------------------------------------------------------
 CANONICAL HEADER TEXT (language-neutral)
@@ -22,13 +22,12 @@ Copyright (c) 2026 dateo GmbH
 Project: Tyr
 Created: <YYYY-MM-DD>
 Updated: <YYYY-MM-DD>
-License: MPL-2.0
+License: Apache-2.0
 
-This Source Code Form is subject to the terms of the Mozilla Public
-License, v. 2.0. If a copy of the MPL was not distributed with this
-file, You can obtain one at https://mozilla.org/MPL/2.0/.
+Licensed under the Apache License, Version 2.0 (see LICENSE or
+https://www.apache.org/licenses/LICENSE-2.0).
 
-SPDX-License-Identifier: MPL-2.0
+SPDX-License-Identifier: Apache-2.0
 
 --------------------------------------------------------------------------------
 GO  (.go, and Go assembly .s)
@@ -41,11 +40,10 @@ Project: Tyr
 Created: <YYYY-MM-DD>
 Updated: <YYYY-MM-DD>
 
-This Source Code Form is subject to the terms of the Mozilla Public
-License, v. 2.0. If a copy of the MPL was not distributed with this
-file, You can obtain one at https://mozilla.org/MPL/2.0/.
+Licensed under the Apache License, Version 2.0 (see LICENSE or
+https://www.apache.org/licenses/LICENSE-2.0).
 
-SPDX-License-Identifier: MPL-2.0
+SPDX-License-Identifier: Apache-2.0
 */
 
 // Package <name> ...
@@ -61,11 +59,10 @@ SHELL / PYTHON / YAML / Makefile  (.sh, .py, .yaml, .yml, Makefile)
 # Created: <YYYY-MM-DD>
 # Updated: <YYYY-MM-DD>
 #
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# Licensed under the Apache License, Version 2.0 (see LICENSE or
+# https://www.apache.org/licenses/LICENSE-2.0).
 #
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: Apache-2.0
 
 In a script, the header goes below the #! line.
 
@@ -90,7 +87,7 @@ USAGE RULES
    relies on it.
 
 5. Do not remove copyright headers from contributed source files. This
-   is required by MPL-2.0 Section 3.4.
+   is required by Apache-2.0 Section 4(c).
 
 6. Third-party files copied into the repository keep their original
    headers. Do not replace an upstream header with this one.

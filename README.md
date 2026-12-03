@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/dateo/tyr/actions/workflows/ci.yml"><img src="https://github.com/dateo/tyr/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-1f5fd1" alt="License: MPL-2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-1f5fd1" alt="License: Apache-2.0"></a>
   <a href="docs/security/osps-baseline-level1.md"><img src="https://img.shields.io/badge/OpenSSF%20Baseline-Level%201-1f5fd1" alt="OpenSSF Baseline Level 1"></a>
   <a href="https://github.com/dateo/tyr/releases"><img src="https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-1f5fd1" alt="Linux amd64 and arm64"></a>
 </p>
@@ -202,10 +202,12 @@ releases; the mark and the terminal banners are described in
 
 ## License
 
-Tyr is licensed under the [Mozilla Public License 2.0](LICENSE): use it,
-change it and pass it on; changes to Tyr's own files stay under the MPL.
-[NOTICE](NOTICE) lists the third-party names Tyr uses descriptively and the
-libraries it is built with, under their own licences.
+Tyr is licensed under the [Apache License 2.0](LICENSE): use it, change it
+and pass it on, keeping the copyright and [NOTICE](NOTICE). Releases up to
+v1.0.1 were published under the Mozilla Public License 2.0 and stay under it.
+[NOTICE](NOTICE) lists the libraries Tyr is built with, under their own
+licences; [TRADEMARKS.md](TRADEMARKS.md) the third-party names Tyr uses
+descriptively.
 
 Tyr is a dateo project, maintained by Noah Zeumer
 ([noahzmr](https://github.com/noahzmr)). Týr is the Norse god of law and

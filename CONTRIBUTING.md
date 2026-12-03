@@ -50,7 +50,7 @@ Security problems are not reported in public issues: see
 - **No binaries or secrets** in the repository: build artifacts come from
   `make`, credentials from the environment or files that `.gitignore` keeps
   out. CI checks both.
-- **License**: Tyr is licensed under the Mozilla Public License 2.0
+- **License**: Tyr is licensed under the Apache License 2.0
   ([LICENSE](LICENSE)). By contributing you agree that your contribution is
   licensed under it. New source files start with the header in
   [COPYRIGHT_HEADER.txt](COPYRIGHT_HEADER.txt).
