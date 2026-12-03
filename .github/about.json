@@ -1,13 +1,12 @@
 {
-  "description": "Know your hardware, then put it to the test: inventory, health checks and stress tests for Linux servers and workstations. Every part with serial and firmware, checked against its own limits, loaded under a safety guard to one verdict. One static binary with a terminal UI; reports, history, NetBox, burn-in ISO. MPL-2.0.",
-  "homepage": "https://github.com/dateo/tyr#readme",
+  "description": "Tyr takes inventory of the hardware of Linux servers and workstations, checks each part against its own limits, and stress-tests it to one verdict per machine.",
+  "homepage": "",
   "topics": [
     "hardware-inventory",
     "hardware-monitoring",
     "health-check",
     "stress-test",
     "burn-in",
-    "server",
     "linux",
     "sysadmin",
     "datacenter",
