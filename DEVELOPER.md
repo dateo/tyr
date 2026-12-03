@@ -317,7 +317,10 @@ choose the next version.
 
 A release is the tag `vX.Y.Z` and a GitHub release with
 `tyr_X.Y.Z_linux_amd64.tar.gz`, `tyr_X.Y.Z_linux_arm64.tar.gz` (the static
-binary, README, CHANGELOG, docs) and `SHA256SUMS`. Its notes are the
+binary, LICENSE, NOTICE, README, CHANGELOG, docs, and in
+`third-party-licenses/` the licence texts of the Go standard library and every
+module linked into the binary, written by `scripts/third-party-licenses.sh`
+with go-licenses) and `SHA256SUMS`. Its notes are the
 highlights written by hand in `CHANGELOG.md` plus the commits since the last
 release, grouped by their area (`storage: …` → Storage, `tui: …` → TUI;
 `tools/relnotes` holds the mapping).
