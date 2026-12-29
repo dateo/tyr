@@ -241,3 +241,26 @@ func Gen(s string) int {
 	}
 	return 0
 }
+
+// Slots maps the address of the device in each physical slot ("0000:3b:00",
+// bus and device without the function) to the slot's name as the firmware
+// gives it (/sys/bus/pci/slots/<name>/address): "1", "Slot 3", "OCP".
+func Slots(f hostfs.FS) map[string]string {
+	out := map[string]string{}
+	dirs, _ := f.Glob("/sys/bus/pci/slots/*/address")
+	for _, p := range dirs {
+		if a := strings.TrimSpace(hostfs.StringOr(f, p, "")); a != "" {
+			out[a] = path.Base(path.Dir(p))
+		}
+	}
+	return out
+}
+
+// SlotKey is the key of Slots for a function's address: "0000:3b:00.1" →
+// "0000:3b:00".
+func SlotKey(addr string) string {
+	if i := strings.LastIndexByte(addr, '.'); i > 0 {
+		return addr[:i]
+	}
+	return addr
+}

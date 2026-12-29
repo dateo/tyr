@@ -167,3 +167,17 @@ func TestIPAndLLDPAndLan(t *testing.T) {
 		t.Errorf("%+v", lan)
 	}
 }
+
+func TestParseLinkInfoPluggable(t *testing.T) {
+	empty := "Settings for ens1f0:\n\tSupported ports: [ ]\n\tSupported link modes:   1000baseX/Full\n\t                        10000baseSR/Full\n\tAdvertised link modes:  Not reported\n\tPort: Other\n"
+	if li := ParseLinkInfo([]byte(empty)); !li.Pluggable || li.MaxSpeedMbps == nil || *li.MaxSpeedMbps != 10000 {
+		t.Errorf("an empty SFP+ cage: %+v", li)
+	}
+	copper := "Settings for eno1:\n\tSupported link modes:   10baseT/Full\n\t                        1000baseT/Full\n\tPort: Twisted Pair\n"
+	if li := ParseLinkInfo([]byte(copper)); li.Pluggable {
+		t.Errorf("copper as pluggable: %+v", li)
+	}
+	if li := ParseLinkInfo([]byte("Port: Direct Attach Copper\n")); !li.Pluggable {
+		t.Error("DAC not pluggable")
+	}
+}

@@ -114,8 +114,20 @@ func (e *Ethtool) LinkInfo(name string) (LinkInfo, error) {
 	} else if v := best(mask(0)); v > 0 { // supported
 		li.MaxSpeedMbps = &v
 	}
+	sup := mask(0)
+	for _, bit := range pluggableBits {
+		if bit/32 < len(sup) && sup[bit/32]&(1<<(bit%32)) != 0 {
+			li.Pluggable = true
+		}
+	}
+	li.Pluggable = li.Pluggable || PluggablePort(li.Port)
 	return li, nil
 }
+
+// pluggableBits are the link modes of SFP/QSFP cages (enum
+// ethtool_link_mode_bit_indices): 1000baseX, 10000baseCR/SR/LR/LRM/ER,
+// 25000baseCR/SR, 40000baseCR4/SR4/LR4, 50000baseCR2/SR2, 100000baseSR4/CR4/LR4_ER4.
+var pluggableBits = []int{41, 42, 43, 44, 45, 46, 31, 33, 24, 25, 26, 34, 40, 37, 38, 39}
 
 func portName(p byte) string {
 	return map[byte]string{0x00: "Twisted Pair", 0x01: "AUI", 0x02: "BNC", 0x03: "MII", 0x04: "FIBRE", 0x05: "Direct Attach Copper", 0xef: "None", 0xff: "Other"}[p]

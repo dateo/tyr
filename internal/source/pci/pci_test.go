@@ -1,6 +1,7 @@
 package pci
 
 import (
+	"path/filepath"
 	"os"
 	"testing"
 
@@ -51,5 +52,22 @@ func TestListAndNames(t *testing.T) {
 	}
 	if Gen("16.0 GT/s PCIe") != 4 || Gen("2.5 GT/s PCIe") != 1 {
 		t.Error("gen")
+	}
+}
+
+func TestSlots(t *testing.T) {
+	root := t.TempDir()
+	for name, addr := range map[string]string{"1": "0000:3b:00", "OCP": "0000:5e:00"} {
+		dir := filepath.Join(root, "sys/bus/pci/slots", name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "address"), []byte(addr+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := Slots(hostfs.New(root))
+	if s[SlotKey("0000:3b:00.1")] != "1" || s["0000:5e:00"] != "OCP" || len(s) != 2 {
+		t.Errorf("slots %v", s)
 	}
 }
