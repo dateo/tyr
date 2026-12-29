@@ -39,7 +39,8 @@ func newFake(version string) *fakeNetBox {
 var related = map[string]string{"manufacturer": "dcim/manufacturers", "device_type": "dcim/device-types",
 	"role": "", "site": "dcim/sites", "tenant": "tenancy/tenants", "device": "dcim/devices",
 	"primary_mac_address": "dcim/mac-addresses", "oob_ip": "ipam/ip-addresses",
-	"module_bay": "dcim/module-bays", "module_type": "dcim/module-types", "profile": "dcim/module-type-profiles", "module": "dcim/modules"}
+	"module_bay": "dcim/module-bays", "module_type": "dcim/module-types", "profile": "dcim/module-type-profiles", "module": "dcim/modules",
+	"installed_device": "dcim/devices"}
 
 func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
@@ -96,6 +97,30 @@ func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.next++
 			body["id"] = float64(f.next)
 			f.objs[ep][f.next] = body
+			if ep == "dcim/devices" { // NetBox makes the type's bays with the device: "name|position"
+				dev := f.next
+				dt := f.objs["dcim/device-types"][id(body["device_type"])]
+				for kind, list := range map[string]string{"_module_bays": "dcim/module-bays", "_device_bays": "dcim/device-bays", "_interfaces": "dcim/interfaces"} {
+					for _, nb := range strings.Split(str(dt[kind]), ",") {
+						if nb == "" {
+							continue
+						}
+						name, pos, _ := strings.Cut(nb, "|")
+						if f.objs[list] == nil {
+							f.objs[list] = map[int]obj{}
+						}
+						f.next++
+						o := obj{"id": float64(f.next), "device": float64(dev), "name": name}
+						if pos != "" {
+							o["position"] = pos
+						}
+						if list == "dcim/interfaces" {
+							o["mgmt_only"], o["type"] = true, "1000base-t"
+						}
+						f.objs[list][f.next] = o
+					}
+				}
+			}
 			f.writes = append(f.writes, fmt.Sprintf("POST %s %v", ep, firstNonEmpty(str(body["name"]), str(body["mac_address"]), str(body["address"]), str(body["kind"]))))
 			json.NewEncoder(w).Encode(f.render(ep, body))
 			return

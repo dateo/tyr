@@ -359,3 +359,172 @@ func TestBayNames(t *testing.T) {
 		t.Error("ifType for an empty SFP+ cage")
 	}
 }
+
+// The DL360 Gen10 of the devicetype-library: its bays "PCI-E Slot 1"
+// (position PCIe1) and "PSU Bay 1" (PSU1) and its iLO interface are used;
+// Tyr adds only the bays the type has none of (CPUs, DIMMs, drives).
+func TestSyncLibraryBays(t *testing.T) {
+	fake := seeded()
+	fake.objs["dcim/device-types"][8] = obj{"id": 8.0, "manufacturer": 6.0, "model": "ProLiant DL360 Gen10", "slug": "hpe-proliant-dl360-gen10",
+		"part_number": "P19766-B21", "_interfaces": "iLO",
+		"_module_bays": "Embedded ALOM / Flexible LOM|ALOM,Embedded LOM|LOM,PCI-E Slot 1|PCIe1,PCI-E Slot 2|PCIe2,PCI-E Slot 3|PCIe3,PSU Bay 1|PSU1,PSU Bay 2|PSU2"}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "opsanio-pool", "Server"
+	snap := hpeBox()
+	snap.System.Product = "ProLiant DL360 Gen10"
+	rep, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: snap}, false, nil)
+	if err != nil || len(rep.Problems) > 0 {
+		t.Fatal(err, rep.Problems)
+	}
+	bayName := map[int]string{}
+	for _, b := range fake.all("dcim/module-bays") {
+		bayName[id(b["id"])] = str(b["name"])
+	}
+	if got, want := strings.Join(names(fake.all("dcim/module-bays"), "name"), ","),
+		"CPU1,CPU2,Drive0,Drive1,Drive2,Embedded ALOM / Flexible LOM,Embedded LOM,P1-DIMM1,P1-DIMM3,P2-DIMM1,P2-DIMM3,PCI-E Slot 1,PCI-E Slot 2,PCI-E Slot 3,PSU Bay 1,PSU Bay 2"; got != want {
+		t.Errorf("bays %s\nwant %s", got, want)
+	}
+	in := map[string]string{}
+	for _, m := range fake.all("dcim/modules") {
+		in[str(m["serial"])] = bayName[id(m["module_bay"])]
+	}
+	if in["CARD-SN-1"] != "PCI-E Slot 1" || in["PSU-SN-1"] != "PSU Bay 1" || in["PSU-SN-2"] != "PSU Bay 2" || in["CPU-SN-1"] != "CPU1" {
+		t.Errorf("modules in %v", in)
+	}
+	var ilo []string
+	for _, i := range fake.all("dcim/interfaces") {
+		if i["mgmt_only"] == true {
+			ilo = append(ilo, str(i["name"]))
+		}
+	}
+	if strings.Join(ilo, ",") != "iLO" {
+		t.Errorf("management interfaces %v: the type's iLO must be used", ilo)
+	}
+	if got := bayKey("PCI-E Slot 1") + " " + bayKey("PCIe1") + " " + bayKey("SLOT2") + " " + bayKey("PSU Bay 2") + " " + bayKey("CPU 1") + " " + bayKey("P1-DIMMA1") + " " + bayKey("PROC 1 DIMM 3"); got != "pcie:1 pcie:1 pcie:2 psu:2 cpu:1 dimm:1:a1 dimm:1:3" {
+		t.Errorf("bay keys %s", got)
+	}
+}
+
+// A Supermicro SYS-2029TP (2U, 4 nodes): the first node makes the chassis
+// (found by the FRU's chassis part number), goes into bay Node A (from
+// --node-bay) and installs the PSUs in the chassis; the second finds the
+// chassis by its serial number, goes into Node B (from SMBIOS) and leaves the
+// PSUs. Again: nothing changes.
+func TestSyncMultiNode(t *testing.T) {
+	fake := newFake("4.7.0")
+	fake.objs["dcim/module-type-profiles"] = map[int]obj{1: {"id": 1.0, "name": "CPU"}}
+	fake.objs["dcim/manufacturers"] = map[int]obj{2: {"id": 2.0, "name": "Supermicro", "slug": "supermicro"}}
+	fake.objs["dcim/device-types"] = map[int]obj{
+		3: {"id": 3.0, "manufacturer": 2.0, "model": "SYS-2029TP-CHASSIS", "part_number": "CSE-217HQ+-R2K20BP3", "subdevice_role": obj{"value": "parent"},
+			"_device_bays": "Node A,Node B,Node C,Node D", "_module_bays": "PSU1,PSU2,HDD bay A1,HDD bay B1"},
+		4: {"id": 4.0, "manufacturer": 2.0, "model": "SYS-2029TP-HC0R", "subdevice_role": obj{"value": "child"},
+			"_interfaces": "IPMI", "_module_bays": "CPU 1|CPU 1,CPU 2|CPU 2"},
+	}
+	fake.next = 10
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	yes := true
+	node := func(serial, host, pos string) *model.Snapshot {
+		s := &model.Snapshot{Hostname: host,
+			System: &model.System{Vendor: "Supermicro", Product: "SYS-2029TP-HC0R", Serial: serial, ChassisSerial: "C217CHASSIS", NodePosition: pos,
+				FRUs: []model.FRU{{Name: "Builtin FRU Device", ChassisPart: "CSE-217HQ+-R2K20BP3", ChassisSerial: "C217CHASSIS"}},
+				PSUs: []model.PSUFRU{{Location: "PSU1", Manufacturer: "Supermicro", Model: "PWS-2K20A-1R", Serial: "P1", Present: true},
+					{Location: "PSU2", Manufacturer: "Supermicro", Model: "PWS-2K20A-1R", Serial: "P2", Present: true}}},
+			CPU: &model.CPU{Vendor: "GenuineIntel", Model: "Intel(R) Xeon(R) Silver 4210 CPU @ 2.20GHz", Arch: "x86_64",
+				Sockets: []model.CPUSocket{{Populated: &yes, Cores: ip(10), Threads: ip(20), Serial: serial + "-CPU"}}},
+			Network: &model.Network{Interfaces: []model.NIC{{Name: "eno1", Kind: "physical", MAC: "ac:1f:6b:00:00:" + serial[len(serial)-2:], PCIAddress: "0000:19:00.0"}},
+				BMC: &model.BMCLan{MAC: "ac:1f:6b:ff:00:" + serial[len(serial)-2:]}},
+		}
+		s.Inventory = model.BuildInventory(s)
+		return s
+	}
+	cfg := Defaults()
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "opsanio-pool", "Server"
+	ctx := context.Background()
+	var logs []string
+	logf := func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
+
+	// dry run: the chassis, the bay and the PSUs are in the plan, nothing written
+	cfgA := cfg
+	cfgA.NodeBay = "Node A"
+	rep, err := Sync(ctx, cfgA, Tags{}, Input{Snap: node("N0001", "node-a", "Default string")}, true, logf)
+	if err != nil || len(fake.writes) != 0 {
+		t.Fatalf("dry run: %v, wrote %v", err, fake.writes)
+	}
+	kinds := map[string]int{}
+	for _, c := range rep.Changes {
+		kinds[c.Object+" "+c.Action]++
+	}
+	if kinds["chassis create"] != 1 || kinds["device bay update"] != 1 || kinds["module install"] != 3 {
+		t.Errorf("dry run plan %v\n%s", kinds, strings.Join(logs, "\n"))
+	}
+
+	for _, run := range []struct {
+		cfg  Config
+		snap *model.Snapshot
+	}{{cfgA, node("N0001", "node-a", "Default string")}, {cfg, node("N0002", "node-b", "Node B")}} {
+		logs = nil
+		if rep, err := Sync(ctx, run.cfg, Tags{}, Input{Snap: run.snap}, false, logf); err != nil || len(rep.Problems) > 0 {
+			t.Fatalf("%v %v\n%s", err, rep.Problems, strings.Join(logs, "\n"))
+		}
+	}
+	devs := map[string]obj{}
+	for _, d := range fake.all("dcim/devices") {
+		devs[str(d["name"])] = d
+	}
+	ch := devs["C217CHASSIS"]
+	if len(devs) != 3 || ch == nil || id(ch["device_type"]) != 3 || ch["serial"] != "C217CHASSIS" {
+		t.Fatalf("devices %v", devs)
+	}
+	inBay := map[string]int{}
+	for _, b := range fake.all("dcim/device-bays") {
+		inBay[str(b["name"])] = id(b["installed_device"])
+	}
+	if inBay["Node A"] != id(devs["node-a"]["id"]) || inBay["Node B"] != id(devs["node-b"]["id"]) || inBay["Node C"] != 0 {
+		t.Errorf("device bays %v", inBay)
+	}
+	onChassis, onNodes := 0, 0
+	for _, m := range fake.all("dcim/modules") {
+		switch id(m["device"]) {
+		case id(ch["id"]):
+			onChassis++
+		default:
+			if strings.HasPrefix(str(m["serial"]), "P") {
+				onNodes++
+			}
+		}
+	}
+	if onChassis != 2 || onNodes != 0 {
+		t.Errorf("PSUs: %d on the chassis, %d on nodes", onChassis, onNodes)
+	}
+	for _, i := range fake.all("dcim/interfaces") {
+		if i["name"] == "IPMI" {
+			t.Errorf("IPMI not renamed: %v", i)
+		}
+	}
+	// again, both: only journal entries
+	fake.writes = nil
+	for _, run := range []struct {
+		cfg  Config
+		snap *model.Snapshot
+	}{{cfgA, node("N0001", "node-a", "")}, {cfg, node("N0002", "node-b", "Node B")}} {
+		if _, err := Sync(ctx, run.cfg, Tags{}, Input{Snap: run.snap}, false, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, w := range fake.writes {
+		if !strings.HasPrefix(w, "POST extras/journal-entries") {
+			t.Errorf("second run wrote %s", w)
+		}
+	}
+	// no position at all: a note, not installed, no problem
+	logs = nil
+	if rep, err := Sync(ctx, cfg, Tags{}, Input{Snap: node("N0003", "node-c", "")}, false, logf); err != nil || len(rep.Problems) > 0 {
+		t.Fatal(err, rep.Problems)
+	}
+	if !strings.Contains(strings.Join(logs, "\n"), "--node-bay") {
+		t.Errorf("no note about the unknown position:\n%s", strings.Join(logs, "\n"))
+	}
+}

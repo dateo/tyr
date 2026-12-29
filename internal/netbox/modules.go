@@ -537,9 +537,8 @@ func (s *syncer) moduled(c model.Component) bool {
 	return false
 }
 
-// normBay compares bay names without case, spaces, dashes and underscores:
-// "PROC 1 DIMM 3", "P1-DIMM3" and "p1_dimm3" are not the same - but
-// "CPU 1", "cpu1" and "CPU-1" are.
+// normBay compares bay names without case, spaces, dashes and
+// underscores ("CPU-1" is "cpu1"); bayKey also knows the kinds of bays.
 func normBay(s string) string {
 	return strings.ToLower(strings.NewReplacer(" ", "", "-", "", "_", "").Replace(s))
 }
@@ -626,6 +625,18 @@ func attrText(a obj) string {
 // ports onto their module.
 func (s *syncer) modules() error {
 	parts := s.parts()
+	if s.chassisID != 0 { // a node: its power supplies are the chassis'
+		var own, psus []part
+		for _, p := range parts {
+			if p.cat == "psu" {
+				psus = append(psus, p)
+			} else {
+				own = append(own, p)
+			}
+		}
+		s.chassisPSUs(psus)
+		parts = own
+	}
 	if len(parts) == 0 {
 		return nil
 	}
@@ -639,10 +650,7 @@ func (s *syncer) modules() error {
 			return err
 		}
 	}
-	bayID := map[string]int{}
-	for _, b := range bays {
-		bayID[normBay(str(b["name"]))] = id(b["id"])
-	}
+	bayID := bayIndex(bays) // by kind: "PCI-E Slot 1" is Slot1, "PSU Bay 2" PSU2
 	inBay, bySerial := map[int]obj{}, map[string]obj{}
 	for _, m := range mods {
 		inBay[id(m["module_bay"])] = m
@@ -653,7 +661,7 @@ func (s *syncer) modules() error {
 	taken := map[int]bool{}
 	var installed, failed int
 	for _, p := range parts {
-		bid, ok := bayID[normBay(p.bay)]
+		bid, ok := bayID[bayKey(p.bay)]
 		if !ok {
 			o, err := s.c.Post(s.ctx, "/api/dcim/module-bays/", obj{"device": s.devID, "name": p.bay, "position": p.bay})
 			if err != nil {
@@ -662,7 +670,7 @@ func (s *syncer) modules() error {
 				continue
 			}
 			bid = id(o["id"])
-			bayID[normBay(p.bay)] = bid
+			bayID[bayKey(p.bay)] = bid
 			s.change("module bay", p.bay, "create", "")
 		}
 		mt, err := s.moduleType(p)

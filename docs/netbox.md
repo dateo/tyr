@@ -67,12 +67,31 @@ Inventory items are deprecated since NetBox 4.3.
   does not create the device and says which type to import. With
   `"create_device_types": true` it makes a minimal type (manufacturer,
   model, slug, the SKU as part number), without bays and ports.
-- **Module bays** of the type are used by name, ignoring case, spaces,
-  dashes and underscores (`CPU 1` is `CPU1`); missing ones are added to the
-  device.
+- **Module bays** of the type are used by kind, by name or position: a
+  PCIe slot N is `Slot N`, `SLOTN`, `PCI-E Slot N` or position `PCIeN`; a
+  power supply `PSU N`, `PSU Bay N` or `PSUN`; a processor `CPU N`; a DIMM
+  `P1-DIMM3`, `PROC 1 DIMM 3` or `P1-DIMMA1`; a drive `Drive N`. So on the
+  library's HPE DL360 Gen10 the network card goes into `PCI-E Slot 1` and the
+  power supplies into `PSU Bay 1` and `PSU Bay 2`. Bays the type has none
+  of (the DL360's processors, DIMMs and drives) are added to the device.
 - **Modules** are installed without the module type's components
   (`replicate_components` off): the ports keep the names the kernel gives
   them, and only move onto the module.
+- **Multi-node systems** (Supermicro TwinPro, BigTwin: a chassis type
+  with device bays `Node A` …, `subdevice_role` parent, and a node type,
+  child). For a node, Tyr finds the chassis device by the chassis serial
+  number the nodes share, or makes it with the chassis type: found by the
+  BMC FRU's chassis part number (`CSE-217HQ+-R2K20BP3`) or `chassis_type`,
+  named after its serial or `chassis_name`; it must be in NetBox (import
+  the `…-CHASSIS` type). The node goes into its device bay: from
+  `--node-bay "Node A"` (`node_bay`), else from SMBIOS' board "Location In
+  Chassis" when that names a node. Without either it stays out of the bay
+  and the log says so: Tyr does not ask the BMC for the node ID, as that is
+  a vendor command outside the read-only set Tyr sends. The power supplies
+  are modules in the chassis' PSU bays: the first node installs them, the
+  others leave occupied bays alone. The drives stay modules of the node
+  that uses them (the node sees them; the chassis' `HDD bay A1` … stay
+  empty), so each node's disks are found on the node.
 - Inventory items an earlier Tyr wrote for parts that are modules now
   (discovered, with Tyr's roles) are deleted once their modules are
   written; items made by hand stay.
@@ -85,8 +104,8 @@ so a replaced disk becomes a new item and the old one stays until you prune.
 The token needs write access to these objects: `dcim` devices, device types
 (read only without `create_device_types`), device roles, sites,
 manufacturers, interfaces, MAC addresses, module bays, module types,
-modules, inventory items and inventory item roles; read access to module
-type profiles; `ipam` IP addresses; `extras` tags and
+modules, device bays, inventory items and inventory item roles; read
+access to module type profiles; `ipam` IP addresses; `extras` tags and
 journal entries; and read access to `tenancy` tenants if you set one.
 
 ## Settings
@@ -131,6 +150,7 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
 | `status` | status of a new device: `active`, `planned`, `staged`, `offline`, `inventory` |
 | `interfaces`, `inventory`, `modules`, `mark_failed`, `journal`, `prune` | what to write (see above); `modules` needs NetBox 4.3 |
 | `create_device_types` | make a device type that is not in NetBox (off: import it from the devicetype-library) |
+| `chassis_type`, `chassis_name`, `node_bay` | a multi-node system's chassis type (model, slug or part number) when the FRU does not find it, the name of a new chassis device, and the node's bay (`--node-bay`) |
 | `inventory_categories` | categories written as inventory items; empty: all (`board bmc cpu dimm disk raid_controller raid_drive nic transceiver gpu npu psu fru device`). iSCSI / FC / NVMe-oF volumes (`volume`) are not parts of the machine and are left out unless listed |
 | `platform` | the device's platform: a template over the facts, `{os}` by default (`Ubuntu 24.04.3 LTS`), `{os} · {kernel}` for one per kernel; `""` leaves it alone |
 | `custom_fields` | device custom fields; `{fact}` is replaced by the fact's value. The fields must exist in NetBox |
@@ -240,6 +260,7 @@ tyr netbox --test               # URL and token
 tyr netbox --from RESULTS-DIR   # an acceptance result (after.json + accept.json)
 tyr netbox --from snapshot.json # a saved snapshot
 tyr netbox --validate           # check the two files
+tyr netbox --node-bay "Node B"  # a node of a multi-node system: its bay
 ```
 
 **A server behind a jump host**, or one that must not reach NetBox and

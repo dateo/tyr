@@ -92,6 +92,10 @@ type syncer struct {
 	modFailed map[string]bool // categories whose modules were not all written
 	ifaceIDs  map[string]int  // interface name -> id
 	ifaces    map[string]obj  // interface name -> as found in NetBox
+
+	devTypeID   int // the device's type
+	chassisID   int // a node's chassis device (0: none)
+	chassisName string
 }
 
 // estimate is about how many objects a sync reports: the device, its
@@ -158,6 +162,7 @@ func Sync(ctx context.Context, cfg Config, tags Tags, in Input, dryRun bool, log
 	if err := s.device(); err != nil {
 		return s.rep, err
 	}
+	s.step("chassis", s.chassis)
 	if cfg.Interfaces {
 		s.step("interfaces", s.interfaces)
 	}
@@ -326,6 +331,9 @@ func (s *syncer) device() error {
 	}
 	s.rep.DeviceID = s.devID
 	s.rep.Device = str(s.dev["name"])
+	if s.devTypeID == 0 {
+		s.devTypeID = id(s.dev["device_type"])
+	}
 	if !s.newDevice() {
 		s.rep.DeviceURL = fmt.Sprintf("%s/dcim/devices/%d/", s.cfg.URL, s.devID)
 	}
@@ -406,6 +414,7 @@ func (s *syncer) createDevice(name, serial string, y *model.System) error {
 	if err != nil {
 		return err
 	}
+	s.devTypeID = tid
 	rid, err := s.getOrCreate("/api/dcim/device-roles/", q("name", s.cfg.Role),
 		obj{"name": s.cfg.Role, "slug": slugify(s.cfg.Role), "color": "607d8b"})
 	if err != nil {

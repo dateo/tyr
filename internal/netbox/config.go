@@ -49,9 +49,18 @@ type Config struct {
 	// a device of an unknown type is not created: import its type from the
 	// devicetype-library first (it brings the module bays and the ports).
 	CreateDeviceTypes bool `json:"create_device_types"`
-	MarkFailed        bool `json:"mark_failed"`
-	Journal           bool `json:"journal"`
-	Prune             bool `json:"prune"` // delete inventory items Tyr wrote that are gone
+	// A node of a multi-node system (its device type's subdevice role is
+	// child) goes into the chassis' device bay. ChassisType names the
+	// chassis' device type (model, slug or part number) when the FRU's
+	// chassis part number does not find it; ChassisName names a new
+	// chassis device (default: its serial number); NodeBay is the node's
+	// bay ("Node A") when SMBIOS does not tell (--node-bay).
+	ChassisType string `json:"chassis_type,omitempty"`
+	ChassisName string `json:"chassis_name,omitempty"`
+	NodeBay     string `json:"node_bay,omitempty"`
+	MarkFailed  bool   `json:"mark_failed"`
+	Journal     bool   `json:"journal"`
+	Prune       bool   `json:"prune"` // delete inventory items Tyr wrote that are gone
 	// Categories of the inventory written as inventory items.
 	Categories []string `json:"inventory_categories,omitempty"`
 	// Platform is the device's platform, a template over the facts:

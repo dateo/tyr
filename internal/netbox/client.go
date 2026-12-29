@@ -214,6 +214,8 @@ func id(v any) int {
 	switch x := v.(type) {
 	case float64:
 		return int(x)
+	case int:
+		return x
 	case obj:
 		return id(x["id"])
 	}

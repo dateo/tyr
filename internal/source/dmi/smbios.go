@@ -139,6 +139,7 @@ func decode(r *Record, s structure) {
 		str("Version", 0x06)
 		str("Serial Number", 0x07)
 		str("Asset Tag", 0x08)
+		str("Location In Chassis", 0x0A) // a multi-node system's node ("Node B")
 	case 3:
 		r.Title = "Chassis Information"
 		str("Manufacturer", 0x04)
