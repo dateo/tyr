@@ -104,6 +104,8 @@ func TestSyncModules(t *testing.T) {
 	var logs []string
 	logf := func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
 	snap := hpeBox()
+	// ens1f1 is a bond member: it carries the bond's (ens1f0's) address
+	snap.Network.Interfaces[2].MAC, snap.Network.Interfaces[2].PermMAC = "3c:fd:fe:00:00:01", "3c:fd:fe:00:00:02"
 
 	rep, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, logf)
 	if err != nil || len(rep.Problems) > 0 {
@@ -165,6 +167,13 @@ func TestSyncModules(t *testing.T) {
 	}
 	if i := ifs["ens1f1"]; i == nil || i["label"] != "Slot1-port2" {
 		t.Errorf("ens1f1 %v", i)
+	}
+	macOf := map[int]string{}
+	for _, m := range fake.all("dcim/mac-addresses") {
+		macOf[id(m["assigned_object_id"])] = str(m["mac_address"])
+	}
+	if a, b := macOf[id(ifs["ens1f0"]["id"])], macOf[id(ifs["ens1f1"]["id"])]; a != "3C:FD:FE:00:00:01" || b != "3C:FD:FE:00:00:02" {
+		t.Errorf("MACs ens1f0 %s, ens1f1 %s: a bond member's own address, not the bond's", a, b)
 	}
 	if i := ifs["eno1"]; i == nil || i["module"] != nil {
 		t.Errorf("onboard eno1 %v", i)

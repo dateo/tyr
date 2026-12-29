@@ -98,7 +98,7 @@ func (c *Collector) Collect(ctx context.Context, env *collector.Env, prevSec mod
 			continue
 		}
 		n := model.NIC{Name: x.Name, Kind: x.Kind, MAC: x.MAC, AdminUp: x.AdminUp, OperState: x.OperState, Carrier: x.Carrier,
-			SpeedMbps: x.SpeedMbps, Duplex: x.Duplex, MTU: x.MTU, CarrierChanges: x.CarrierChanges, Master: x.Master,
+			PermMAC: x.PermMAC, SpeedMbps: x.SpeedMbps, Duplex: x.Duplex, MTU: x.MTU, CarrierChanges: x.CarrierChanges, Master: x.Master,
 			Counters: x.Stats, Addresses: addrs[x.Name], NUMANode: -1, Driver: x.Driver}
 		if n.Addresses == nil {
 			n.Addresses = []string{}
@@ -255,6 +255,19 @@ func (c *Collector) ethtool(ctx context.Context, env *collector.Env, n *model.NI
 	}
 	if n.Kind == "wireless" {
 		return
+	}
+	// the permanent address: a bond member carries the bond's
+	if n.PermMAC == "" && n.Kind == "physical" {
+		perm := ""
+		if et != nil {
+			perm, _ = et.PermAddr(n.Name)
+		}
+		if perm == "" && have {
+			if b, err := env.Exec.Run(ctx, "ethtool", "-P", n.Name); err == nil {
+				perm = netinfo.ParsePermAddr(b)
+			}
+		}
+		n.PermMAC = netinfo.PermMAC(perm, n.MAC)
 	}
 	// link modes
 	linked := false

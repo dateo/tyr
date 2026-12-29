@@ -160,7 +160,7 @@ func BuildInventory(s *Snapshot) []Component {
 				continue
 			}
 			add(Component{Category: "nic", Location: n.Name + " " + strings.TrimPrefix(n.PCIAddress, "0000:"), Vendor: n.Vendor, Model: n.Model,
-				PartNumber: n.PartNumber, Serial: n.Serial, Firmware: n.Firmware, Detail: "MAC " + n.MAC, Status: n.Status})
+				PartNumber: n.PartNumber, Serial: n.Serial, Firmware: n.Firmware, Detail: "MAC " + n.HardwareMAC(), Status: n.Status})
 			if m := n.Module; m != nil {
 				add(Component{Category: "transceiver", Location: n.Name, Vendor: m.Vendor, Model: firstOf(m.Type, m.Identifier),
 					PartNumber: m.PartNumber, Serial: m.Serial, Detail: m.Wavelength, Status: m.Status})

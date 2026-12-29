@@ -622,8 +622,9 @@ func (s *syncer) interfaces() error {
 			body["speed"] = *x.SpeedMbps * 1000 // kbit/s
 		}
 		info := []string{ifType(x)}
-		if x.MAC != "" {
-			info = append(info, "MAC "+strings.ToUpper(x.MAC))
+		mac := x.HardwareMAC() // a bond member's own, not the bond's
+		if mac != "" {
+			info = append(info, "MAC "+strings.ToUpper(mac))
 		}
 		if x.SpeedMbps != nil && *x.SpeedMbps > 0 {
 			info = append(info, fmt.Sprintf("%d Mbit/s", *x.SpeedMbps))
@@ -638,8 +639,8 @@ func (s *syncer) interfaces() error {
 		}
 		n++
 		s.ifaceIDs[x.Name] = iid
-		if x.MAC != "" {
-			s.mac(iid, byName[x.Name], x.MAC)
+		if mac != "" {
+			s.mac(iid, byName[x.Name], mac)
 		}
 	}
 	s.log("interfaces: %d ports", n)
@@ -1425,7 +1426,7 @@ func Identify(sn *model.Snapshot) Identity {
 	}
 	if nw := sn.Network; nw != nil {
 		for _, x := range nw.Interfaces {
-			hw, err := net.ParseMAC(x.MAC)
+			hw, err := net.ParseMAC(x.HardwareMAC())
 			if x.Kind != "physical" || err != nil || len(hw) != 6 || hw[0]&2 != 0 || hw.String() == "00:00:00:00:00:00" {
 				continue // locally administered (random, virtual) MACs do not identify a machine
 			}

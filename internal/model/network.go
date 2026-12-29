@@ -18,11 +18,24 @@ type Network struct {
 	SoftnetSqueezed *uint64 `json:"softnet_time_squeeze,omitempty"`
 }
 
+// HardwareMAC is the port's own address: the permanent one where known,
+// else the current one.
+func (n NIC) HardwareMAC() string {
+	if n.PermMAC != "" {
+		return n.PermMAC
+	}
+	return n.MAC
+}
+
 // NIC is a physical or logical network interface.
 type NIC struct {
-	Name           string            `json:"name"`
-	Kind           string            `json:"kind"` // physical, wireless, bond, bridge, vlan, virtual
-	MAC            string            `json:"mac,omitempty"`
+	Name string `json:"name"`
+	Kind string `json:"kind"` // physical, wireless, bond, bridge, vlan, virtual
+	MAC  string `json:"mac,omitempty"`
+	// PermMAC is the port's burnt-in address (ethtool -P, a bond member's
+	// perm_hwaddr) when it differs from MAC: a bond gives its members its
+	// own address, a configuration can set another.
+	PermMAC        string            `json:"perm_mac,omitempty"`
 	PCIAddress     string            `json:"pci_address,omitempty"`
 	PCISlot        string            `json:"pci_slot,omitempty"`   // the physical slot's name (/sys/bus/pci/slots), "" onboard or unknown
 	PCIeWidth      int               `json:"pcie_width,omitempty"` // the card's PCIe lanes (max link width)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net"
 	"path"
 	"regexp"
 	"sort"
@@ -33,6 +34,7 @@ type Iface struct {
 	MTU            int
 	CarrierChanges *uint64
 	Master         string
+	PermMAC        string   // a bond member's permanent address (bonding_slave/perm_hwaddr)
 	Lowers         []string // lower_* links (vlan parent, bond slaves)
 	BridgePorts    []string
 	DevicePath     string // canonical device path for physical NICs
@@ -77,6 +79,7 @@ func ReadIfaces(f hostfs.FS) []Iface {
 		if m, err := f.Readlink(d + "/master"); err == nil {
 			x.Master = path.Base(m)
 		}
+		x.PermMAC = PermMAC(hostfs.StringOr(f, d+"/bonding_slave/perm_hwaddr", ""), x.MAC)
 		for _, l := range globBase(f, d+"/lower_*") {
 			x.Lowers = append(x.Lowers, strings.TrimPrefix(l, "lower_"))
 		}
@@ -219,6 +222,29 @@ func IoctlDrvInfo(ifname string) (DrvInfo, error) {
 }
 
 // ParseDrvInfo parses `ethtool -i <if>`.
+// PermMAC returns perm, normalised, when it is a real address that
+// differs from the current mac; "" otherwise.
+func PermMAC(perm, mac string) string {
+	hw, err := net.ParseMAC(strings.TrimSpace(perm))
+	if err != nil || len(hw) != 6 || hw.String() == "00:00:00:00:00:00" {
+		return ""
+	}
+	if cur, err := net.ParseMAC(strings.TrimSpace(mac)); err == nil && cur.String() == hw.String() {
+		return ""
+	}
+	return hw.String()
+}
+
+// ParsePermAddr reads "ethtool -P": "Permanent address: 3c:fd:fe:00:00:01".
+func ParsePermAddr(data []byte) string {
+	for _, l := range strings.Split(string(data), "\n") {
+		if k, v, ok := strings.Cut(l, ":"); ok && strings.TrimSpace(k) == "Permanent address" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
 func ParseDrvInfo(data []byte) DrvInfo {
 	kv := keyValues(data)
 	return DrvInfo{Driver: kv["driver"], Version: kv["version"], Firmware: kv["firmware-version"], BusInfo: kv["bus-info"]}
