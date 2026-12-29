@@ -678,9 +678,25 @@ func (s *syncer) interfaces() error {
 		byName[str(e["name"])] = e
 		s.ifaces[str(e["name"])] = e
 	}
+	// Bonds first: a member names its LAG when it is written.
+	lags, memberOf := map[string]int{}, map[string]string{}
+	for _, x := range nw.Interfaces {
+		if x.Kind != "bond" || hostOnlyInterface(x.Name) {
+			continue
+		}
+		for _, m := range x.Members {
+			memberOf[m] = x.Name
+		}
+		if iid, ok := s.lagInterface(byName[x.Name], x); ok {
+			lags[x.Name], s.ifaceIDs[x.Name] = iid, iid
+		}
+	}
 	n := 0
 	types := ifTypes(nw.Interfaces)
 	for _, x := range nw.Interfaces {
+		if hostOnlyInterface(x.Name) {
+			continue
+		}
 		if x.Kind == "vpn" {
 			s.vpnInterface(byName[x.Name], x)
 			continue
@@ -704,6 +720,14 @@ func (s *syncer) interfaces() error {
 		if desc != "" {
 			info = append(info, desc)
 		}
+		master := x.Master
+		if master == "" {
+			master = memberOf[x.Name]
+		}
+		if lid, ok := lags[master]; ok {
+			body["lag"] = lid
+			info = append(info, "LAG "+master)
+		}
 		iid, err := s.upsertInterface(byName[x.Name], x.Name, types[x.Name], false, body, strings.Join(info, ", "))
 		if err != nil {
 			s.problem("interface %s: %v", x.Name, err)
@@ -715,7 +739,13 @@ func (s *syncer) interfaces() error {
 			s.mac(iid, byName[x.Name], mac)
 		}
 	}
-	s.log("interfaces: %d ports", n)
+	s.log("interfaces: %d ports, %d LAGs", n, len(lags))
+	// VLAN interfaces after the ports and bonds they sit on.
+	for _, x := range nw.Interfaces {
+		if x.Kind == "vlan" && !hostOnlyInterface(x.Name) {
+			s.vlanInterface(byName[x.Name], x)
+		}
+	}
 	if b := nw.BMC; b != nil && (b.MAC != "" || validIP(b.IP)) {
 		// iLO (HPE), iDRAC (Dell), else BMC: the names tools look for. One
 		// of these from the device type is used as it is; another one
@@ -798,6 +828,107 @@ func (s *syncer) vpnInterface(cur obj, x model.NIC) {
 	}
 }
 
+// hostOnlyInterface tells the interfaces of container runtimes, Kubernetes
+// networking and local virtualisation: they come and go with the
+// workload and are no part of the server, so Tyr leaves them out of
+// NetBox (flannel-wg with its pod network address too).
+func hostOnlyInterface(name string) bool {
+	for _, p := range []string{"docker", "br-", "cni", "flannel", "cali", "cilium", "kube", "veth", "lxc", "virbr", "vxlan", "weave", "tunl", "genev", "nodelocaldns"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// lagInterface writes a bond as a LAG. It gets no IP address: addressing
+// belongs to IPAM (anketa owns it per VPC), not to what a host reports.
+func (s *syncer) lagInterface(cur obj, x model.NIC) (int, bool) {
+	mode := "bond"
+	if x.Bond != nil && x.Bond.Mode != "" {
+		mode = "bond " + x.Bond.Mode
+	}
+	body := obj{"description": trunc(mode, 200)}
+	if x.MTU > 0 {
+		body["mtu"] = x.MTU
+	}
+	info := "lag, " + mode
+	if len(x.Members) > 0 {
+		info += ", members " + strings.Join(x.Members, " ")
+	}
+	iid, err := s.upsertInterface(cur, x.Name, "lag", false, body, info)
+	if err != nil {
+		s.problem("interface %s: %v", x.Name, err)
+		return 0, false
+	}
+	return iid, true
+}
+
+// vlanInterface writes a VLAN interface as a virtual interface on the port
+// or bond it sits on. It is tagged with the NetBox VLAN of its ID when
+// exactly one exists; Tyr makes no VLANs and writes no addresses.
+func (s *syncer) vlanInterface(cur obj, x model.NIC) {
+	var parent string
+	if len(x.Members) > 0 {
+		parent = x.Members[0]
+	}
+	pid, ok := s.ifaceIDs[parent]
+	if !ok {
+		return // on an interface Tyr does not write
+	}
+	desc := "VLAN"
+	if x.VLANID != nil {
+		desc = fmt.Sprintf("VLAN %d", *x.VLANID)
+	}
+	body := obj{"description": desc, "parent": pid}
+	if x.MTU > 0 {
+		body["mtu"] = x.MTU
+	}
+	info := "virtual, parent " + parent + ", " + desc
+	if x.VLANID != nil {
+		if vid, ok := s.vlanByID(*x.VLANID); ok {
+			body["mode"] = "tagged"
+			if cur == nil || !sameIDs(cur["tagged_vlans"], []int{vid}) {
+				body["tagged_vlans"] = []int{vid}
+			}
+			info += ", tagged"
+		}
+	}
+	if iid, err := s.upsertInterface(cur, x.Name, "virtual", false, body, info); err != nil {
+		s.problem("interface %s: %v", x.Name, err)
+	} else {
+		s.ifaceIDs[x.Name] = iid
+	}
+}
+
+// vlanByID is the one NetBox VLAN with this ID; none when there are none
+// or several (the same ID in other sites or groups).
+func (s *syncer) vlanByID(vid int) (int, bool) {
+	l, err := s.c.List(s.ctx, "/api/ipam/vlans/", q("vid", fmt.Sprint(vid)))
+	if err != nil || len(l) != 1 {
+		return 0, false
+	}
+	return id(l[0]["id"]), true
+}
+
+// sameIDs tells whether a NetBox list of related objects holds these ids.
+func sameIDs(cur any, want []int) bool {
+	l, _ := cur.([]any)
+	if len(l) != len(want) {
+		return false
+	}
+	have := map[int]bool{}
+	for _, v := range l {
+		have[id(v)] = true
+	}
+	for _, w := range want {
+		if !have[w] {
+			return false
+		}
+	}
+	return true
+}
+
 func validIP(ip string) bool {
 	p := net.ParseIP(ip)
 	return p != nil && !p.IsUnspecified()
@@ -818,11 +949,27 @@ func (s *syncer) upsertInterface(cur obj, name, typ string, mgmt bool, body obj,
 		if _, err := s.c.Patch(s.ctx, "/api/dcim/interfaces/", iid, ch); err != nil {
 			return iid, err
 		}
-		s.change("interface", name, "update", describeChanges(ch))
+		desc := describeChanges(ch)
+		for _, k := range []string{"lag", "parent"} {
+			if v, ok := ch[k].(int); ok {
+				desc = strings.Replace(desc, fmt.Sprintf("%s %d", k, v), k+" "+s.ifaceName(v), 1)
+			}
+		}
+		s.change("interface", name, "update", desc)
 		return iid, nil
 	}
 	s.change("interface", name, "unchanged", info)
 	return iid, nil
+}
+
+// ifaceName is the name of an interface written in this run.
+func (s *syncer) ifaceName(iid int) string {
+	for n, v := range s.ifaceIDs {
+		if v == iid {
+			return n
+		}
+	}
+	return fmt.Sprint(iid)
 }
 
 // describeChanges lists changed fields with their new values.

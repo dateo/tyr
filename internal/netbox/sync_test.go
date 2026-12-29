@@ -40,7 +40,7 @@ var related = map[string]string{"manufacturer": "dcim/manufacturers", "device_ty
 	"role": "", "site": "dcim/sites", "tenant": "tenancy/tenants", "device": "dcim/devices",
 	"primary_mac_address": "dcim/mac-addresses", "oob_ip": "ipam/ip-addresses",
 	"module_bay": "dcim/module-bays", "module_type": "dcim/module-types", "profile": "dcim/module-type-profiles", "module": "dcim/modules",
-	"installed_device": "dcim/devices"}
+	"installed_device": "dcim/devices", "lag": "dcim/interfaces", "parent": "dcim/interfaces"}
 
 func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
@@ -689,5 +689,108 @@ func TestItemsSkipUSB(t *testing.T) {
 	}
 	if strings.Join(serials, ",") != "N1" {
 		t.Errorf("disks written: %v", serials)
+	}
+}
+
+func TestSyncBondsAndVLANs(t *testing.T) {
+	snap := fixtureSnap(t, "server-healthy")
+	nw := *snap.Network
+	vid := 100
+	nw.Interfaces = []model.NIC{
+		{Name: "ens10f0", Kind: "physical", MAC: "26:8c:0e:b7:7c:6a", PermMAC: "34:80:0d:5e:aa:10", Master: "cpe", MTU: 9000},
+		{Name: "ens10f1", Kind: "physical", MAC: "26:8c:0e:b7:7c:6a", PermMAC: "34:80:0d:5e:aa:11", Master: "cpe", MTU: 9000},
+		{Name: "cpe", Kind: "bond", MAC: "26:8c:0e:b7:7c:6a", MTU: 9000, Members: []string{"ens10f0", "ens10f1"},
+			Bond: &model.Bond{Mode: "802.3ad"}, Addresses: []string{"10.20.30.4/24"}},
+		{Name: "cpe.100", Kind: "vlan", MTU: 9000, Members: []string{"cpe"}, VLANID: &vid, Addresses: []string{"10.20.100.4/24"}},
+		{Name: "cpe.200", Kind: "vlan", Members: []string{"docker0"}},
+		{Name: "flannel-wg", Kind: "vpn", VPN: &model.VPN{Type: "WireGuard"}, Addresses: []string{"10.42.4.0/32"}},
+		{Name: "wg0", Kind: "vpn", VPN: &model.VPN{Type: "WireGuard"}, Addresses: []string{"10.32.2.69/26"}},
+		{Name: "docker0", Kind: "bridge"},
+		{Name: "veth1234", Kind: "virtual"},
+	}
+	snap.Network = &nw
+	fake := newFake("4.4.0")
+	fake.objs["ipam/vlans"] = map[int]obj{7: {"id": float64(7), "vid": float64(100), "name": "cpe"}}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "Lab", "Server"
+	ctx := context.Background()
+
+	// dry run on a new device: what would be written, in order
+	var dry []string
+	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, true, func(f string, a ...any) { dry = append(dry, fmt.Sprintf(f, a...)) }); err != nil {
+		t.Fatal(err)
+	}
+	out := strings.Join(dry, "\n")
+	idx := func(s string) int {
+		i := strings.Index(out, s)
+		if i < 0 {
+			t.Errorf("dry run lacks %q:\n%s", s, out)
+		}
+		return i
+	}
+	lag, port, vlan := idx("interface cpe: lag, bond 802.3ad"), idx("LAG cpe"), idx("interface cpe.100: virtual, parent cpe, VLAN 100, tagged")
+	if !(lag < port && port < vlan) {
+		t.Errorf("order: LAG %d, member %d, VLAN %d", lag, port, vlan)
+	}
+
+	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	ifs := map[string]obj{}
+	for _, o := range fake.all("dcim/interfaces") {
+		ifs[str(o["name"])] = o
+	}
+	for _, n := range []string{"flannel-wg", "docker0", "veth1234", "cpe.200"} {
+		if ifs[n] != nil {
+			t.Errorf("%s written", n)
+		}
+	}
+	cpe := ifs["cpe"]
+	if cpe == nil || cpe["type"] != "lag" || cpe["description"] != "bond 802.3ad" || id(cpe["mtu"]) != 9000 {
+		t.Fatalf("cpe %v", cpe)
+	}
+	for _, m := range []string{"ens10f0", "ens10f1"} {
+		if id(ifs[m]["lag"]) != id(cpe["id"]) {
+			t.Errorf("%s lag %v", m, ifs[m]["lag"])
+		}
+	}
+	v := ifs["cpe.100"]
+	if v == nil || v["type"] != "virtual" || id(v["parent"]) != id(cpe["id"]) || v["description"] != "VLAN 100" || v["mode"] != "tagged" || !sameIDs(v["tagged_vlans"], []int{7}) {
+		t.Fatalf("cpe.100 %v", v)
+	}
+	if ifs["wg0"] == nil {
+		t.Error("wg0 missing")
+	}
+	for _, a := range fake.all("ipam/ip-addresses") {
+		if ad := str(a["address"]); strings.HasPrefix(ad, "10.") && ad != "10.32.2.69/26" {
+			t.Errorf("address %s written", ad) // only wg0's: bonds, VLANs and pod networks get none
+		}
+	}
+	if n := len(fake.all("ipam/vlans")); n != 1 {
+		t.Errorf("%d VLANs", n)
+	}
+
+	// a second run changes no interface
+	before := len(fake.writes)
+	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range fake.writes[before:] {
+		if strings.Contains(w, "dcim/interfaces") {
+			t.Errorf("second run: %s", w)
+		}
+	}
+
+	// two VLANs with ID 100: not tagged
+	fake.objs["ipam/vlans"][8] = obj{"id": float64(8), "vid": float64(100), "name": "other"}
+	delete(fake.objs["dcim/interfaces"], id(v["id"]))
+	Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil)
+	for _, o := range fake.all("dcim/interfaces") {
+		if o["name"] == "cpe.100" && (o["mode"] != nil || o["tagged_vlans"] != nil) {
+			t.Errorf("ambiguous VLAN tagged: %v", o)
+		}
 	}
 }

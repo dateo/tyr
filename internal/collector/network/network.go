@@ -365,7 +365,8 @@ func nicFindings(h *model.Header, n *model.NIC, p *model.NIC) model.Status {
 	}
 	switch {
 	case n.AdminUp && !linked && configured:
-		add(model.StatusCrit, "link_down", fmt.Sprintf("%s link down", n.Name))
+		// a cable, transceiver or switch port: a warning, no failed part
+		add(model.StatusWarn, "link_down", fmt.Sprintf("%s link down", n.Name))
 	case n.AdminUp && !linked && n.Kind == "physical":
 		h.Find(model.StatusOK, "link_unused", n.Name, "sysfs", n.Name+": no link (not configured)")
 	}
@@ -410,7 +411,7 @@ func nicFindings(h *model.Header, n *model.NIC, p *model.NIC) model.Status {
 		case b.MIIStatus != "" && b.MIIStatus != "up":
 			add(model.StatusCrit, "bond_down", fmt.Sprintf("%s down (%s)", n.Name, b.Mode))
 		case len(down) > 0:
-			add(model.StatusCrit, "bond_degraded", fmt.Sprintf("%s degraded: %s down (%d/%d members up)", n.Name, strings.Join(down, ", "), len(b.Slaves)-len(down), len(b.Slaves)))
+			add(model.StatusWarn, "bond_degraded", fmt.Sprintf("%s degraded: %s down (%d/%d members up)", n.Name, strings.Join(down, ", "), len(b.Slaves)-len(down), len(b.Slaves)))
 		case len(aggs) > 1:
 			add(model.StatusWarn, "bond_aggregator", fmt.Sprintf("%s: members in %d different LACP aggregators (switch config?)", n.Name, len(aggs)))
 		}

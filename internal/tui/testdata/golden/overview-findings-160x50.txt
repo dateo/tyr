@@ -1,6 +1,6 @@
- TYR  srv-degraded-01  Supermicro SYS-120U-TNR · S/N S412345X3A01234 · up 9d 0h                                  fixture  updated now  26 crit 27 warn   ✖ CRIT
- 1 Overview ✖53   2 CPU ✖8   3 Memory ✖9   4 Storage ✖13   5 Power ✖2   6 Network ✖9   7 GPU/NPU ✖6   8 Events ✖5   9 Stress   0 Inventory                ? help
- ✖ CRIT  Needs attention  CPU · Memory · Storage · Power · Network · GPU/NPU · Events  System
+ TYR  srv-degraded-01  Supermicro SYS-120U-TNR · S/N S412345X3A01234 · up 9d 0h                                  fixture  updated now  24 crit 29 warn   ✖ CRIT
+ 1 Overview ✖53   2 CPU ✖8   3 Memory ✖9   4 Storage ✖13   5 Power ✖2   6 Network ▲9   7 GPU/NPU ✖6   8 Events ✖5   9 Stress   0 Inventory                ? help
+ ✖ CRIT  Needs attention  CPU · Memory · Storage · Power · GPU/NPU · Events  Network · System
 
 ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮
 │ ✖ CPU                      CRIT · 8 │ │ ✖ Memory                   CRIT · 9 │ │ ✖ Storage                 CRIT · 13 │ │ ✖ Power                    CRIT · 2 │
@@ -10,14 +10,14 @@
 │                                     │ │                                     │ │                                     │ │                                     │
 ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
 ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮
-│ ✖ Network                  CRIT · 9 │ │ ✖ GPU/NPU                  CRIT · 6 │ │ ✖ Events                   CRIT · 5 │ │ ▲ System                   WARN · 1 │
+│ ▲ Network                  WARN · 9 │ │ ✖ GPU/NPU                  CRIT · 6 │ │ ✖ Events                   CRIT · 5 │ │ ▲ System                   WARN · 1 │
 │ 2/4 up · bond0 1/2                  │ │ 1/2 GPUs OK, max 92°C               │ │ System Event Log 6 · BMC Event Log… │ │ Debian GNU/Linux 12 (bookworm)      │
 │ ▸ bond0 degraded: ens1f1 down (1/2  │ │ ▸ GPU1 ca:00.0: 2 uncorrectable ECC │ │ ▸ System Event Log 2026-11-15       │ │ ▸ 1 of 2 boots in the last 30 days  │
 │   members up)                       │ │   errors                            │ │   09:00: PS2 Status: Power Supply … │ │   ended without a clean shutdown (… │
 │                                     │ │ util                                │ │                                     │ │ Supermicro X12DPU-6                 │
 ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
 
-Findings 26 ✖ · 27 ▲ ────────────────────────────────────────────────────────────────────────────────────────────────────── i explain · worst first · 1–28 of 53
+Findings 24 ✖ · 29 ▲ ────────────────────────────────────────────────────────────────────────────────────────────────────── i explain · worst first · 1–28 of 53
  ✖ CPU      cpu7          1 core offline (cpu7); taken offline at runtime - back online after a reboot                                            09:00        ┃
 ▌✖ CPU      cpu7          cpu7 is offline, but cpu39 - the other thread of the same physical core - still runs work: the core is not isolated     09:00        ┃
  ✖ CPU      cpu39         4 of 5 program crashes (invalid opcode, segfault) ran on core 7 of socket 0 (cpu39), in 4 different programs: the core… 09:00        ┃
@@ -37,8 +37,6 @@ Findings 26 ✖ · 27 ▲ ──────────────────
  ✖ Storage  session1      session1 to iqn.2024-01.net.example:backup.vol2 at 10.16.40.20:3260 via bond0.100: the path stayed down past the recov… 09:00        │
  ✖ Power    PSU2          PSU2: S/N P1K22CL21123452 · Critical · input 0 V (no AC input: cable, PDU or breaker) · output 0 W                      09:00        │
  ✖ Power    PSU Redundan… PSU Redundancy (N+m): Critical - one more failure and the server loses power                                            09:00        │
- ✖ Network  bond0         bond0 degraded: ens1f1 down (1/2 members up)                                                                            09:00        │
- ✖ Network  ens1f1        ens1f1 link down                                                                                                        09:00        │
  ✖ GPU/NPU  0000:ca:00.0  GPU1 ca:00.0: 2 uncorrectable ECC errors                                                                                09:00        │
  ✖ GPU/NPU  0000:ca:00.0  GPU1 ca:00.0: 1 driver error in kernel log, last: NVRM: Xid (PCI:0000:ca:00): 48, pid=48211, name=python3, An uncorrec… 09:00        │
  ✖ Events   System Event… System Event Log 2026-11-15 09:00: PS2 Status: Power Supply AC lost                                                     09:00        │
@@ -46,5 +44,7 @@ Findings 26 ✖ · 27 ▲ ──────────────────
  ✖ Events   System Event… System Event Log 2026-11-15 09:00: PS2 Status: Power Supply AC lost                                                     09:00        │
  ▲ System   boots         1 of 2 boots in the last 30 days ended without a clean shutdown (crash, hard reset or power loss): 2026-11-07 08:48 af… 09:00        │
  ▲ CPU      cpu12         2 machine check errors on cpu12 (corrected)                                                                             09:00        │
+ ▲ CPU      CPU1 Package  CPU1 Package at 93°C (warn 90°C)                                                                                        09:00        │
+ ▲ CPU      CPU1 Core 4   CPU1 Core 4 at 96°C (warn 90°C)                                                                                         09:00        │
 
 ←→↑↓ move  enter open  n next problem  i explain  o order  e export  S stress this  q quit  ? help
