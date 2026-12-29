@@ -1,8 +1,8 @@
 package pci
 
 import (
-	"path/filepath"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/dateo/tyr/internal/hostfs"

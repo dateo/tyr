@@ -69,14 +69,14 @@ func isUSBNIC(n model.NIC) bool {
 }
 
 var (
-	ghzRe     = regexp.MustCompile(`(?i)@\s*([\d.]+)\s*GHz`)
-	cpuNoise  = regexp.MustCompile(`(?i)\((r|tm)\)|\bcpu\b|\bprocessor\b|@.*$`)
-	spaces    = regexp.MustCompile(`\s+`)
-	digits    = regexp.MustCompile(`\d+`)
-	hpeDIMM   = regexp.MustCompile(`(?i)^\s*proc(?:essor)?\s*(\d+)\s*dimm\s*(\d+)\s*$`)
-	slotRe    = regexp.MustCompile(`(?i)\bslot\s*(\d+)`)
-	bayRe     = regexp.MustCompile(`(?i)\bbay\s*(\d+)`)
-	sizeTB    = regexp.MustCompile(`(?i)([\d.]+)\s*(TB|GB)`)
+	ghzRe      = regexp.MustCompile(`(?i)@\s*([\d.]+)\s*GHz`)
+	cpuNoise   = regexp.MustCompile(`(?i)\((r|tm)\)|\bcpu\b|\bprocessor\b|@.*$`)
+	spaces     = regexp.MustCompile(`\s+`)
+	digits     = regexp.MustCompile(`\d+`)
+	hpeDIMM    = regexp.MustCompile(`(?i)^\s*proc(?:essor)?\s*(\d+)\s*dimm\s*(\d+)\s*$`)
+	slotRe     = regexp.MustCompile(`(?i)\bslot\s*(\d+)`)
+	bayRe      = regexp.MustCompile(`(?i)\bbay\s*(\d+)`)
+	sizeTB     = regexp.MustCompile(`(?i)([\d.]+)\s*(TB|GB)`)
 	memClasses = map[string]bool{"DDR3": true, "DDR4": true, "DDR5": true}
 )
 

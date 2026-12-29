@@ -49,9 +49,9 @@ type Config struct {
 	// a device of an unknown type is not created: import its type from the
 	// devicetype-library first (it brings the module bays and the ports).
 	CreateDeviceTypes bool `json:"create_device_types"`
-	MarkFailed bool `json:"mark_failed"`
-	Journal    bool `json:"journal"`
-	Prune      bool `json:"prune"` // delete inventory items Tyr wrote that are gone
+	MarkFailed        bool `json:"mark_failed"`
+	Journal           bool `json:"journal"`
+	Prune             bool `json:"prune"` // delete inventory items Tyr wrote that are gone
 	// Categories of the inventory written as inventory items.
 	Categories []string `json:"inventory_categories,omitempty"`
 	// Platform is the device's platform, a template over the facts:

@@ -81,8 +81,8 @@ type syncer struct {
 	roles   map[string]int
 	ctx     context.Context
 	devCrit bool
-	done    int // objects reported to OnChange
-	total   int // about how many there will be
+	done    int    // objects reported to OnChange
+	total   int    // about how many there will be
 	serial  string // the machine's serial number, as identified
 
 	partsDone bool
