@@ -28,10 +28,10 @@ Findings · Storage 9 ✖ · 4 ▲ ───│ esc        back · close       a
  ✖ md1          md1 (raid5) degr│ v Disks · RAID · Filesystems · Network (iSCSI / NVMe-oF sessions, Longhorn, node checks) · n │
  ✖ 0/0          RAID virtual dri│ next problem · enter opens the page with SMART attributes, counters and / search · c copies  │
  ✖ 252:2        RAID physical dr│ the serial                                                                                   │
- ✖ /data        /data (xfs) is m│ ↑↓ move  enter open  v view  n next problem  B browse files  K check filesystem              │
- ✖ /data        /data 96% full  │                                                                                              │
- ✖ session1     session1 to iqn.│ Status                                                                                       │ recovery timeout 1× since boot
-                (last 2026-11-15│ ● OK   ▲ WARN   ✖ CRIT   ? UNKNOWN   ○ unavailable (with reason)   · not applicable          │
+ ✖ /data        /data 96% full  │ ↑↓ move  enter open  v view  n next problem  B browse files  K check filesystem              │
+ ✖ session1     session1 to iqn.│                                                                                              │ recovery timeout 1× since boot
+                (last 2026-11-15│ Status                                                                                       │
+ ✖ /data        /data (xfs) is m│ ● OK   ▲ WARN   ✖ CRIT   ? UNKNOWN   ○ unavailable (with reason)   · not applicable          │addr 0x2 len 1 error 5
  ▲ nvme1n1      nvme1n1: 93% of │  NEW  appeared this session   ↑ +38 counter grew   ● resolved went away this session         │
  ▲ nvme1n1      nvme1n1: 3 media│                                                                                              │
  ▲ sdc          sdc: 8 pending s│ Any key closes this window.                                                                  │

@@ -32,9 +32,9 @@ Findings 24 ✖ · 29 ▲ ──────────────────
  ✖ Storage  md1           md1 (raid5) degraded: 3/4 devices, failed sdd1                                                                          09:00        ┃
  ✖ Storage  0/0           RAID virtual drive 0/0 (RAID5 archive) state Dgrd                                                                       09:00        ┃
  ✖ Storage  252:2         RAID physical drive 252:2 (ST2000NM0055-1V4104) state Failed                                                            09:00        ┃
- ✖ Storage  /data         /data (xfs) is mounted read-only                                                                                        09:00        │
  ✖ Storage  /data         /data 96% full                                                                                                          09:00        │
  ✖ Storage  session1      session1 to iqn.2024-01.net.example:backup.vol2 at 10.16.40.20:3260 via bond0.100: the path stayed down past the recov… 09:00        │
+ ✖ Storage  /data         /data (xfs) is mounted read-only after errors: XFS (md1): metadata I/O error in "xfs_buf_ioend+0x1a0/0x380" at daddr 0… 09:00        │
  ✖ Power    PSU2          PSU2: S/N P1K22CL21123452 · Critical · input 0 V (no AC input: cable, PDU or breaker) · output 0 W                      09:00        │
  ✖ Power    PSU Redundan… PSU Redundancy (N+m): Critical - one more failure and the server loses power                                            09:00        │
  ✖ GPU/NPU  0000:ca:00.0  GPU1 ca:00.0: 2 uncorrectable ECC errors                                                                                09:00        │

@@ -164,11 +164,6 @@ func (c *Collector) Collect(ctx context.Context, env *collector.Env, prevSec mod
 	// --- filesystems --------------------------------------------------------------
 	out.Filesystems = filesystems(env, mounts)
 	for _, fs := range out.Filesystems {
-		switch {
-		case fs.ReadOnly:
-			h.Find(model.StatusCrit, "fs_read_only", fs.Mountpoint, "mountinfo",
-				fmt.Sprintf("%s (%s) is mounted read-only", fs.Mountpoint, fs.FSType))
-		}
 		if fs.UsedPercent != nil && *fs.UsedPercent >= fsWarn {
 			st := model.StatusWarn
 			if *fs.UsedPercent >= fsCrit {
@@ -188,6 +183,7 @@ func (c *Collector) Collect(ctx context.Context, env *collector.Env, prevSec mod
 	c.remoteStorage(ctx, env, out, h, klog, mounts)
 	c.encryption(ctx, env, out, h, mounts, devs)
 	fsHealth(env.FS, out, h, mounts)
+	readOnlyFindings(env.FS, out, h, klog)
 
 	h.Summary = summary(out)
 	h.Rollup()
@@ -848,9 +844,6 @@ func filesystems(env *collector.Env, mounts []sysfs.Mount) []model.Filesystem {
 			}
 		}
 		fs.Status = model.StatusOK
-		if fs.ReadOnly {
-			fs.Status = model.StatusCrit
-		}
 		if p := fs.UsedPercent; p != nil && *p >= fsWarn {
 			fs.Status = model.Worst(fs.Status, map[bool]model.Status{true: model.StatusCrit, false: model.StatusWarn}[*p >= fsCrit])
 		}
