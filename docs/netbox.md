@@ -221,7 +221,7 @@ match; the TUI shows them under `f` and while editing a rule.
 | `status` | text | health now: `OK`, `WARN`, `CRIT` |
 | `critical`, `warnings` | number | findings now |
 | `findings` | text | codes of all findings, space-separated: `findings ~ "\bpending_sectors\b"` (codes: `A` in the TUI) |
-| `failed_parts` | number | components with critical status |
+| `failed_parts` | number | parts of the machine with critical status; iSCSI / FC / NVMe-oF volumes never count: their state is the storage system's or the network's |
 | `verdict`, `profile` | text | the acceptance test (`PASS` … / `burnin` …); empty without a test |
 
 ## Use

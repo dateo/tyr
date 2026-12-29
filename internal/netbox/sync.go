@@ -999,7 +999,7 @@ func itemInfo(c model.Component) string {
 	add("S/N ", clean(c.Serial))
 	add("firmware ", c.Firmware)
 	add("", c.Detail)
-	if c.Status == model.StatusCrit {
+	if c.Failed() {
 		parts = append(parts, "FAILED")
 	}
 	return strings.Join(parts, " · ")
@@ -1091,7 +1091,7 @@ func (s *syncer) inventory() error {
 		}
 		if s.cfg.MarkFailed { // NetBox versions without the field ignore it
 			switch {
-			case c.Status == model.StatusCrit:
+			case c.Failed():
 				body["status"] = "failed"
 				failed++
 			case cur != nil && str(nested(cur, "status", "value")) == "failed":
@@ -1296,7 +1296,7 @@ func (s *syncer) failReason() string {
 	if n := s.facts["failed_parts"].N; n > 0 {
 		var parts []string
 		for _, c := range inventory(s.in.Snap) {
-			if c.Status == model.StatusCrit {
+			if c.Failed() {
 				parts = append(parts, itemName(c))
 			}
 		}

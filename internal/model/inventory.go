@@ -18,6 +18,13 @@ type Component struct {
 	Status     Status `json:"status"`
 }
 
+// Failed reports a part of the machine that has failed: critical, and not a
+// storage system's volume (iSCSI, NVMe-oF, FC). A volume's state is the
+// storage system's or the network's, not this server's hardware.
+func (c Component) Failed() bool {
+	return c.Status == StatusCrit && c.Category != "volume"
+}
+
 // InventoryCategories in display order.
 var InventoryCategories = []string{"system", "chassis", "board", "bmc", "cpu", "dimm", "disk", "volume", "raid_controller",
 	"raid_drive", "nic", "transceiver", "gpu", "npu", "device", "psu", "fru"}

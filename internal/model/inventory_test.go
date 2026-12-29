@@ -48,3 +48,21 @@ func TestBuildInventoryBMC(t *testing.T) {
 		t.Errorf("devices %+v", d)
 	}
 }
+
+// A storage system's volume is never a failed part of this server, however
+// bad its session; a critical local disk is.
+func TestFailedLeavesOutVolumes(t *testing.T) {
+	s := &Snapshot{Storage: &Storage{Disks: []Disk{
+		{Name: "sda", Path: "/dev/sda", Status: StatusCrit},
+		{Name: "sdh", Path: "/dev/sdh", Status: StatusCrit, Remote: &RemoteDisk{Transport: "iscsi", State: "FAILED"}},
+	}}}
+	var failed []string
+	for _, c := range BuildInventory(s) {
+		if c.Failed() {
+			failed = append(failed, c.Location)
+		}
+	}
+	if len(failed) != 1 || failed[0] != "/dev/sda" {
+		t.Errorf("failed = %v, want [/dev/sda]", failed)
+	}
+}

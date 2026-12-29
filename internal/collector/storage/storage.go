@@ -583,6 +583,11 @@ func diskFindings(h *model.Header, d *model.Disk, def check.Defaults) {
 			st = model.Worst(st, model.StatusCrit)
 		}
 		switch {
+		case r.Transport == "iscsi" && r.State == "FREE" && r.Longhorn != "" && d.KernelErrors == 0:
+			// A Longhorn volume's session that is not in use: Longhorn's own
+			// business (an engine that moved, a detach in progress), no fault
+			// of this server, and without I/O errors nothing is lost.
+			h.Find(model.StatusOK, "iscsi_idle", d.Name, "sysfs", fmt.Sprintf("%s: iSCSI %s to Longhorn volume %s is idle (FREE)", d.Name, orStr(r.Session, "session"), r.Longhorn))
 		case r.Transport == "iscsi" && r.State != "" && r.State != "LOGGED_IN":
 			to := orStr(r.Target, "the target")
 			if r.Longhorn != "" {
