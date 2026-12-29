@@ -30,8 +30,9 @@ line (`tyr netbox`), after `tyr accept`, and by itself from the Tyr ISO.
 | Interfaces | every physical port: name, type from the speed and the port (`10gbase-x-sfpp`, `25gbase-x-sfp28` …; an SFP cage is told by its supported link modes, also with no module in it; with the link down the speed comes from the advertised or supported link modes, else from the transceiver (`25G Base-SR`, `QSFP28`), else from a sibling port on the same card - same PCI device, same model; only a port with none of these is `other`), description, speed; the MAC address (NetBox 4.2+: a MAC address object, the interface's primary MAC) - the port's permanent one (`ethtool -P`, a bond member's `perm_hwaddr`), not the address a bond lends its members; the same goes for finding the device by MAC. A network card's ports are put on its module, labelled `<bay>-port<N>` (`Slot1-port1`); onboard ports stay on the device. USB network adapters, such as the iLO's virtual NIC, are no ports of the server and are left out | `interfaces` |
 | Bonds | each bond as an interface of type `lag` (name as on the host, description `bond <mode>` such as `bond 802.3ad`, MTU), written before its ports; each member port gets it as its LAG | `interfaces` |
 | VLAN interfaces | each VLAN interface on a port or bond (`cpe.100`, `bond0.20`) as an interface of type `virtual` with that port or bond as its parent, description `VLAN <id>`, MTU. When NetBox holds exactly one VLAN with that ID it is set as tagged (`mode` tagged); with none or several (the same ID in other sites or groups) it is left out. Tyr makes no VLANs | `interfaces` |
+| Addresses of bonds, VLAN interfaces and data ports | the addresses the host has on them (IPv4 and IPv6; no loopback, link-local - `169.254/16`, `fe80::/10` - or multicast ones, and no `/32` or `/128` next to a network address of the same family on the interface: a virtual IP of kube-vip or keepalived that moves between nodes). Tyr records what the host has; the IPAM owns VRFs and prefixes (in opsanio anketa, which keeps the node addresses in the customer's VRF and takes a global one into it). So an address is never made twice: Tyr looks it up in every VRF and with any mask. One found, unassigned or on another interface of this device: it is assigned to this interface and keeps its VRF, mask, status and tenant. On another device or virtual machine: a duplicate, reported as a problem and left there. Several: the one on this device, else the one in the `vrf`, else a problem and nothing written. None: created with the host's mask, status `active`, description `tyr`, in the `vrf` if NetBox has it, else in the global table. The device's primary IP is not set (`primary_ip`) | `interfaces` |
 | VPN interfaces | WireGuard, OpenVPN, Tailscale … as interfaces of type `virtual` (description: the VPN type, MTU), their addresses as IP addresses assigned to them | `interfaces` |
-| Left out | interfaces of container runtimes, Kubernetes networking and local virtualisation (`docker*`, `br-*`, `cni*`, `flannel*` such as `flannel-wg` and its pod network address, `cali*`, `cilium*`, `kube*`, `veth*`, `lxc*`, `virbr*`, `vxlan*`, `weave*`, `tunl*`, `genev*`, `nodelocaldns`): they come and go with the workload. Bonds, VLAN interfaces and data ports get no IP addresses: addressing belongs to IPAM (in opsanio, anketa writes it per VPC and VRF), not to what a host reports. Only VPN interfaces and the BMC get theirs | - |
+| Left out | interfaces of container runtimes, Kubernetes networking and local virtualisation (`docker*`, `br-*`, `cni*`, `flannel*` such as `flannel-wg` and its pod network address, `cali*`, `cilium*`, `kube*`, `veth*`, `lxc*`, `virbr*`, `vxlan*`, `weave*`, `tunl*`, `genev*`, `nodelocaldns`): they come and go with the workload; their addresses too | - |
 | BMC interface and IP | an interface for the management controller, `iLO` (HPE), `iDRAC` (Dell) or `BMC`; one of these from the device type is used, `bmc`, `IPMI` or `XCC` is renamed. With its MAC; its IP address, assigned to that interface and set as the device's out-of-band IP | `interfaces` |
 | Modules | processors, memory, drives, network cards and RAID controllers or HBAs in a slot, and power supplies, each in a module bay of the device (made when the device type has none of that name: `CPU1`, `P1-DIMM3`, `Drive1`, `Slot1`, `PSU1`). The module type (found by manufacturer and model, else made; the manufacturer is the part's own, or the one its model tells, else the system's - an HPE OEM drive such as `MK000960GWXFH` names none; Tyr never makes a manufacturer `Unknown`, and refuses a system that names none) carries NetBox's module type profile and its attributes: `CPU` (architecture, speed in GHz, cores), `Memory` (class, size in GB, data rate, ECC), `Hard disk` (type HD/SSD/NVME, size in GB, RPM), `Expansion card` (connector type, e.g. `PCIe x8`); power supplies have no profile, as `Power supply` requires the input current and voltage, which SMBIOS does not tell. The module has the serial number and status `failed` when the part is critical; a power supply is critical when SMBIOS says so (`Present, Critical`: failed, or no AC input) or the BMC does for the same supply (matched by serial, else by number). NetBox 4.3 and later | `modules` |
 | Inventory items | one per component that is not a module: the mainboard, the BMC, embedded RAID controllers, onboard NICs, transceivers, GPUs, NPUs, BMC FRUs, cards from the BMC's device inventory (with `modules` off, also CPUs, DIMMs, disks, RAID controllers and their drives, NICs, transceivers, GPUs, NPUs, power supplies, BMC FRUs, cards from the BMC's device inventory (not USB disks or drives without a medium: sticks come and go). Name, label (slot, bay), manufacturer, part number, serial, a description (model, size, firmware); role per category (`CPU`, `Memory`, `Disk` …, created if missing); marked as discovered | `inventory` |
@@ -118,7 +119,7 @@ The token needs write access to these objects: `dcim` devices, device types
 (read only without `create_device_types`), device roles, sites,
 manufacturers, interfaces, MAC addresses, module bays, module types,
 modules, device bays, inventory items and inventory item roles; read
-access to module type profiles; `ipam` IP addresses; `extras` tags and
+access to module type profiles; `ipam` IP addresses (and read access to VRFs with `vrf`); `extras` tags and
 journal entries; and read access to `tenancy` tenants if you set one.
 
 ## Settings
@@ -139,6 +140,8 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
   "tenant": "",
   "name": "hostname",
   "status": "active",
+  "vrf": "",
+  "primary_ip": false,
   "interfaces": true,
   "inventory": true,
   "modules": true,
@@ -161,6 +164,8 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
 | `site`, `role`, `tenant` | for a device that is not in NetBox yet; without site and role Tyr does not create devices |
 | `name` | name of a new device: `hostname` or `serial` (the serial is used when the host name is taken, and on the ISO, where every machine is `tyr-live`) |
 | `status` | status of a new device: `active`, `planned`, `staged`, `offline`, `inventory` |
+| `vrf` | (`--vrf`) the VRF new addresses of bonds, VLAN interfaces and data ports go into: a name (`opsanio-tiger-lily`) or a template over the facts (`{hostname}`); empty, or not in NetBox: the global table. Tyr makes no VRFs, and an address NetBox has keeps its VRF |
+| `primary_ip` | make the first of those addresses the device's primary IPv4 / IPv6 when it has none; off by default, the IPAM sets it |
 | `interfaces`, `inventory`, `modules`, `mark_failed`, `journal`, `prune` | what to write (see above); `modules` needs NetBox 4.3 |
 | `create_device_types` | make a device type that is not in NetBox (off: import it from the devicetype-library) |
 | `chassis_type`, `chassis_name`, `node_bay` | a multi-node system's chassis type (model, slug or part number) when the FRU does not find it, the name of a new chassis device, and the node's bay (`--node-bay`) |
@@ -274,6 +279,7 @@ tyr netbox --from RESULTS-DIR   # an acceptance result (after.json + accept.json
 tyr netbox --from snapshot.json # a saved snapshot
 tyr netbox --validate           # check the two files
 tyr netbox --node-bay "Node B"  # a node of a multi-node system: its bay
+tyr netbox --vrf opsanio-tiger-lily  # new addresses go into this VRF
 ```
 
 **A server behind a jump host**, or one that must not reach NetBox and

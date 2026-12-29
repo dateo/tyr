@@ -40,7 +40,7 @@ var related = map[string]string{"manufacturer": "dcim/manufacturers", "device_ty
 	"role": "", "site": "dcim/sites", "tenant": "tenancy/tenants", "device": "dcim/devices",
 	"primary_mac_address": "dcim/mac-addresses", "oob_ip": "ipam/ip-addresses",
 	"module_bay": "dcim/module-bays", "module_type": "dcim/module-types", "profile": "dcim/module-type-profiles", "module": "dcim/modules",
-	"installed_device": "dcim/devices", "lag": "dcim/interfaces", "parent": "dcim/interfaces"}
+	"installed_device": "dcim/devices", "lag": "dcim/interfaces", "parent": "dcim/interfaces", "vrf": "ipam/vrfs"}
 
 func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
@@ -192,6 +192,9 @@ func (f *fakeNetBox) render(ep string, o obj) obj {
 			out[k] = obj{"id": n}
 			if k == "primary_mac_address" {
 				out[k] = obj{"id": n, "mac_address": f.objs["dcim/mac-addresses"][int(n)]["mac_address"]}
+			}
+			if k == "vrf" {
+				out[k] = obj{"id": n, "name": f.objs["ipam/vrfs"][int(n)]["name"]}
 			}
 		}
 	}
@@ -732,8 +735,9 @@ func TestSyncBondsAndVLANs(t *testing.T) {
 		return i
 	}
 	lag, port, vlan := idx("interface cpe: lag, bond 802.3ad"), idx("LAG cpe"), idx("interface cpe.100: virtual, parent cpe, VLAN 100, tagged")
-	if !(lag < port && port < vlan) {
-		t.Errorf("order: LAG %d, member %d, VLAN %d", lag, port, vlan)
+	ip, vip := idx("would create IP address 10.20.30.4/24: on cpe"), idx("would create IP address 10.20.100.4/24: on cpe.100")
+	if !(lag < port && port < vlan && vlan < ip && ip < vip) {
+		t.Errorf("order: LAG %d, member %d, VLAN %d, addresses %d %d", lag, port, vlan, ip, vip)
 	}
 
 	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil); err != nil {
@@ -764,10 +768,21 @@ func TestSyncBondsAndVLANs(t *testing.T) {
 	if ifs["wg0"] == nil {
 		t.Error("wg0 missing")
 	}
+	on := map[string]string{}
 	for _, a := range fake.all("ipam/ip-addresses") {
-		if ad := str(a["address"]); strings.HasPrefix(ad, "10.") && ad != "10.32.2.69/26" {
-			t.Errorf("address %s written", ad) // only wg0's: bonds, VLANs and pod networks get none
+		for n, o := range ifs {
+			if id(a["assigned_object_id"]) == id(o["id"]) {
+				on[str(a["address"])] = n
+			}
 		}
+	}
+	for ad, n := range map[string]string{"10.20.30.4/24": "cpe", "10.20.100.4/24": "cpe.100", "10.32.2.69/26": "wg0"} {
+		if on[ad] != n {
+			t.Errorf("%s on %q, want %s", ad, on[ad], n)
+		}
+	}
+	if _, ok := on["10.42.4.0/32"]; ok || len(on) != 3 {
+		t.Errorf("addresses %v", on) // the pod network's is no host address
 	}
 	if n := len(fake.all("ipam/vlans")); n != 1 {
 		t.Errorf("%d VLANs", n)
@@ -779,7 +794,7 @@ func TestSyncBondsAndVLANs(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, w := range fake.writes[before:] {
-		if strings.Contains(w, "dcim/interfaces") {
+		if strings.Contains(w, "dcim/interfaces") || strings.Contains(w, "ipam/ip-addresses") {
 			t.Errorf("second run: %s", w)
 		}
 	}
@@ -791,6 +806,132 @@ func TestSyncBondsAndVLANs(t *testing.T) {
 	for _, o := range fake.all("dcim/interfaces") {
 		if o["name"] == "cpe.100" && (o["mode"] != nil || o["tagged_vlans"] != nil) {
 			t.Errorf("ambiguous VLAN tagged: %v", o)
+		}
+	}
+}
+
+func TestHostAddresses(t *testing.T) {
+	got := hostAddresses([]string{"10.20.30.4/24", "10.20.30.100/32", "fe80::1/64", "127.0.0.1/8",
+		"169.254.1.2/16", "2001:db8::4/64", "2001:db8::100/128", "10.9.9.9/32", "bogus"})
+	want := "10.20.30.4/24 2001:db8::4/64"
+	if strings.Join(got, " ") != want {
+		t.Errorf("got %v, want %s", got, want)
+	}
+	// a /32 alone is the interface's address, no VIP
+	if got := hostAddresses([]string{"10.9.9.9/32"}); len(got) != 1 {
+		t.Errorf("lone /32: %v", got)
+	}
+}
+
+// The IPAM keeps the node addresses in the customer's VRF: Tyr uses what
+// NetBox has, in any VRF and with any mask, and never makes a second one.
+func TestSyncHostAddressesNoDuplicates(t *testing.T) {
+	snap := fixtureSnap(t, "server-healthy")
+	nw := *snap.Network
+	vid := 100
+	nw.Interfaces = []model.NIC{
+		{Name: "ens10f0", Kind: "physical", MAC: "34:80:0d:5e:aa:10", Master: "cpe"},
+		{Name: "cpe", Kind: "bond", MAC: "34:80:0d:5e:aa:10", Members: []string{"ens10f0"},
+			Addresses: []string{"10.20.30.4/24", "10.20.30.100/32", "fe80::1/64"}},
+		{Name: "cpe.100", Kind: "vlan", Members: []string{"cpe"}, VLANID: &vid, Addresses: []string{"10.20.100.4/24"}},
+		{Name: "ens1f0", Kind: "physical", MAC: "b4:7a:f1:80:07:78", Addresses: []string{"192.168.7.9/24", "10.99.0.1/24"}},
+		{Name: "ens1f1", Kind: "physical", MAC: "b4:7a:f1:80:07:79", Addresses: []string{"172.16.0.5/24"}},
+	}
+	snap.Network = &nw
+	fake := newFake("4.4.0")
+	fake.objs["ipam/vrfs"] = map[int]obj{5: {"id": float64(5), "name": "opsanio-tiger-lily"},
+		6: {"id": float64(6), "name": "a"}, 7: {"id": float64(7), "name": "b"}}
+	fake.objs["ipam/ip-addresses"] = map[int]obj{
+		// the IPAM's, in the VRF with the segment's mask, not assigned yet
+		60: {"id": float64(60), "address": "10.20.30.4/26", "vrf": float64(5), "status": "active"},
+		// the same address in the global table and in the VRF
+		61: {"id": float64(61), "address": "10.20.100.4/24"},
+		62: {"id": float64(62), "address": "10.20.100.4/24", "vrf": float64(5)},
+		// on another device
+		63: {"id": float64(63), "address": "192.168.7.9/24", "assigned_object_type": "dcim.interface", "assigned_object_id": float64(9)},
+		// twice, in other VRFs
+		64: {"id": float64(64), "address": "172.16.0.5/24", "vrf": float64(6)},
+		65: {"id": float64(65), "address": "172.16.0.5/24", "vrf": float64(7)},
+	}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "Lab", "Server"
+	cfg.VRF = "opsanio-tiger-lily"
+	ctx := context.Background()
+
+	var log []string
+	rep, err := Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, func(f string, a ...any) { log = append(log, fmt.Sprintf(f, a...)) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	ifs := map[int]string{}
+	for _, o := range fake.all("dcim/interfaces") {
+		ifs[id(o["id"])] = str(o["name"])
+	}
+	ips := fake.objs["ipam/ip-addresses"]
+	at := func(oid int) string { return ifs[id(ips[oid]["assigned_object_id"])] }
+	if at(60) != "cpe" || ips[60]["address"] != "10.20.30.4/26" || id(ips[60]["vrf"]) != 5 {
+		t.Errorf("IPAM address: %v", ips[60]) // assigned, mask and VRF kept
+	}
+	if at(62) != "cpe.100" || ips[61]["assigned_object_id"] != nil {
+		t.Errorf("VRF's copy %v, global %v", ips[62], ips[61])
+	}
+	if id(ips[63]["assigned_object_id"]) != 9 || ips[64]["assigned_object_id"] != nil || ips[65]["assigned_object_id"] != nil {
+		t.Error("an address in use elsewhere or ambiguous was touched")
+	}
+	var made []obj
+	for oid, a := range ips {
+		if oid > 65 {
+			made = append(made, a)
+		}
+	}
+	if len(made) != 1 || made[0]["address"] != "10.99.0.1/24" || id(made[0]["vrf"]) != 5 || made[0]["description"] != "tyr" || ifs[id(made[0]["assigned_object_id"])] != "ens1f0" {
+		t.Fatalf("created: %v", made) // only the new one, in the VRF; no VIP, no link-local
+	}
+	probs := strings.Join(rep.Problems, "\n")
+	for _, p := range []string{"192.168.7.9/24 on ens1f0: NetBox has it on another object (dcim.interface 9): duplicate address",
+		"172.16.0.5/24 on ens1f1: NetBox has it 2 times (172.16.0.5/24 (VRF a), 172.16.0.5/24 (VRF b))"} {
+		if !strings.Contains(probs, p) {
+			t.Errorf("problems lack %q:\n%s", p, probs)
+		}
+	}
+	if !strings.Contains(strings.Join(log, "\n"), "update IP address 10.20.100.4/24 (VRF opsanio-tiger-lily): assigned to cpe.100") {
+		t.Errorf("log:\n%s", strings.Join(log, "\n"))
+	}
+	for _, d := range fake.all("dcim/devices") {
+		if d["primary_ip4"] != nil {
+			t.Error("primary IP set with primary_ip off")
+		}
+	}
+
+	// the IPAM put one on another interface of the device: it moves back
+	var cpe int
+	for k, n := range ifs {
+		if n == "cpe" {
+			cpe = k
+		}
+	}
+	made[0]["assigned_object_id"] = float64(cpe)
+	before := len(fake.writes)
+	Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil)
+	var w []string
+	for _, x := range fake.writes[before:] {
+		if strings.Contains(x, "ipam/ip-addresses") {
+			w = append(w, x)
+		}
+	}
+	if len(w) != 1 || ifs[id(made[0]["assigned_object_id"])] != "ens1f0" {
+		t.Errorf("second run: %v, on %s", w, ifs[id(made[0]["assigned_object_id"])])
+	}
+
+	// primary_ip: the first address, only while the device has none
+	cfg.PrimaryIP = true
+	Sync(ctx, cfg, Tags{}, Input{Snap: snap}, false, nil)
+	for _, d := range fake.all("dcim/devices") {
+		if id(d["primary_ip4"]) != 60 {
+			t.Errorf("primary_ip4 %v, want 60", d["primary_ip4"])
 		}
 	}
 }

@@ -93,6 +93,11 @@ type syncer struct {
 	modFailed map[string]bool // categories whose modules were not all written
 	ifaceIDs  map[string]int  // interface name -> id
 	ifaces    map[string]obj  // interface name -> as found in NetBox
+	addrs     []ifaceAddr     // addresses of bonds, VLAN interfaces and data ports, written last
+
+	vrfDone bool // the configured VRF was looked up
+	vrfID   int  // its id, 0: the global table
+	vrfName string
 
 	devTypeID   int // the device's type
 	chassisID   int // a node's chassis device (0: none)
@@ -107,8 +112,8 @@ func (s *syncer) estimate() int {
 	if nw := s.in.Snap.Network; nw != nil && s.cfg.Interfaces {
 		for _, x := range nw.Interfaces {
 			switch x.Kind {
-			case "physical":
-				n++
+			case "physical", "bond", "vlan":
+				n += 1 + len(hostAddresses(x.Addresses))
 			case "vpn":
 				n += 1 + len(x.Addresses)
 			}
@@ -689,6 +694,7 @@ func (s *syncer) interfaces() error {
 		}
 		if iid, ok := s.lagInterface(byName[x.Name], x); ok {
 			lags[x.Name], s.ifaceIDs[x.Name] = iid, iid
+			s.addAddrs(iid, x)
 		}
 	}
 	n := 0
@@ -738,12 +744,20 @@ func (s *syncer) interfaces() error {
 		if mac != "" {
 			s.mac(iid, byName[x.Name], mac)
 		}
+		s.addAddrs(iid, x)
 	}
 	s.log("interfaces: %d ports, %d LAGs", n, len(lags))
 	// VLAN interfaces after the ports and bonds they sit on.
 	for _, x := range nw.Interfaces {
 		if x.Kind == "vlan" && !hostOnlyInterface(x.Name) {
 			s.vlanInterface(byName[x.Name], x)
+		}
+	}
+	// Their addresses once every interface of the device is known: one
+	// already on another of its interfaces moves to the one that has it.
+	for _, a := range s.addrs {
+		for _, ad := range a.addrs {
+			s.hostIP(a.iid, a.name, ad)
 		}
 	}
 	if b := nw.BMC; b != nil && (b.MAC != "" || validIP(b.IP)) {
@@ -841,8 +855,7 @@ func hostOnlyInterface(name string) bool {
 	return false
 }
 
-// lagInterface writes a bond as a LAG. It gets no IP address: addressing
-// belongs to IPAM (anketa owns it per VPC), not to what a host reports.
+// lagInterface writes a bond as a LAG; its addresses follow (hostIP).
 func (s *syncer) lagInterface(cur obj, x model.NIC) (int, bool) {
 	mode := "bond"
 	if x.Bond != nil && x.Bond.Mode != "" {
@@ -866,7 +879,7 @@ func (s *syncer) lagInterface(cur obj, x model.NIC) (int, bool) {
 
 // vlanInterface writes a VLAN interface as a virtual interface on the port
 // or bond it sits on. It is tagged with the NetBox VLAN of its ID when
-// exactly one exists; Tyr makes no VLANs and writes no addresses.
+// exactly one exists; Tyr makes no VLANs. Its addresses follow (hostIP).
 func (s *syncer) vlanInterface(cur obj, x model.NIC) {
 	var parent string
 	if len(x.Members) > 0 {
@@ -898,6 +911,7 @@ func (s *syncer) vlanInterface(cur obj, x model.NIC) {
 		s.problem("interface %s: %v", x.Name, err)
 	} else {
 		s.ifaceIDs[x.Name] = iid
+		s.addAddrs(iid, x)
 	}
 }
 
@@ -1094,6 +1108,225 @@ func (s *syncer) ipOnInterface(iid int, addr, desc, why string) int {
 	}
 	s.change("IP address", addr, "create", why)
 	return id(o["id"])
+}
+
+// ifaceAddr is an interface's addresses, written after all interfaces.
+type ifaceAddr struct {
+	iid   int
+	name  string
+	addrs []string
+}
+
+func (s *syncer) addAddrs(iid int, x model.NIC) {
+	if l := hostAddresses(x.Addresses); len(l) > 0 {
+		s.addrs = append(s.addrs, ifaceAddr{iid, x.Name, l})
+	}
+}
+
+// hostAddresses are the addresses of an interface worth recording: no
+// loopback, link-local (169.254/16, fe80::/10) or multicast ones, and no
+// single-host address (/32, /128) next to a network address of the same
+// family on the interface - a virtual IP (kube-vip, keepalived) that moves
+// between nodes.
+func hostAddresses(addrs []string) []string {
+	type a struct {
+		s    string
+		v4   bool
+		host bool
+	}
+	var l []a
+	net4, net6 := false, false
+	for _, s := range addrs {
+		ip, n, err := net.ParseCIDR(s)
+		if err != nil || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip.IsUnspecified() {
+			continue
+		}
+		ones, bits := n.Mask.Size()
+		x := a{s: s, v4: ip.To4() != nil, host: ones == bits}
+		if !x.host {
+			if x.v4 {
+				net4 = true
+			} else {
+				net6 = true
+			}
+		}
+		l = append(l, x)
+	}
+	var out []string
+	for _, x := range l {
+		if x.host && ((x.v4 && net4) || (!x.v4 && net6)) {
+			continue
+		}
+		out = append(out, x.s)
+	}
+	return out
+}
+
+// vrf is the configured VRF; 0 (the global table) when none is set or
+// NetBox has no single VRF of that name.
+func (s *syncer) vrf() (int, string) {
+	if s.vrfDone {
+		return s.vrfID, s.vrfName
+	}
+	s.vrfDone = true
+	name := strings.TrimSpace(Expand(s.cfg.VRF, s.facts))
+	if name == "" {
+		return 0, ""
+	}
+	l, err := s.c.List(s.ctx, "/api/ipam/vrfs/", q("name", name))
+	if err != nil || len(l) != 1 {
+		s.log("  VRF %s: not in NetBox (or not once): new addresses go to the global table", name)
+		return 0, ""
+	}
+	s.vrfID, s.vrfName = id(l[0]["id"]), name
+	return s.vrfID, s.vrfName
+}
+
+// ownInterface tells whether an interface id is one of this device's.
+func (s *syncer) ownInterface(iid int) bool {
+	for _, v := range s.ifaceIDs {
+		if v == iid {
+			return true
+		}
+	}
+	for _, o := range s.ifaces {
+		if id(o["id"]) == iid {
+			return true
+		}
+	}
+	return false
+}
+
+// ipLabel names an address with its VRF: "10.0.0.4/24 (VRF x)".
+func (s *syncer) ipLabel(a obj) string {
+	l := str(a["address"])
+	if n := str(nested(a, "vrf", "name")); n != "" {
+		return l + " (VRF " + n + ")"
+	}
+	if v := id(a["vrf"]); v != 0 {
+		if v == s.vrfID {
+			return l + " (VRF " + s.vrfName + ")"
+		}
+		return fmt.Sprintf("%s (VRF #%d)", l, v)
+	}
+	return l
+}
+
+// hostIP records an address of a bond, VLAN interface or data port. The
+// IPAM (anketa) keeps the same addresses in the customer's VRF, so an
+// address NetBox has in any VRF, with any mask, is used, never made a
+// second time: unassigned or on another interface of this device, it is
+// assigned to this one, keeping its VRF, mask, status and tenant. On
+// another device it is a duplicate and left there. None: it is created
+// in the configured VRF.
+func (s *syncer) hostIP(iid int, ifName, addr string) {
+	host, _, _ := strings.Cut(addr, "/")
+	found, err := s.c.List(s.ctx, "/api/ipam/ip-addresses/", q("address", host))
+	if err != nil {
+		s.problem("IP %s: %v", addr, err)
+		return
+	}
+	vrf, vrfName := s.vrf()
+	onIface := func(a obj, f func(int) bool) bool {
+		return str(a["assigned_object_type"]) == "dcim.interface" && f(id(a["assigned_object_id"]))
+	}
+	here := func(i int) bool { return i == iid }
+	var pick obj
+	switch len(found) {
+	case 0:
+		body := obj{"address": addr, "status": "active", "description": "tyr",
+			"assigned_object_type": "dcim.interface", "assigned_object_id": iid}
+		why := "on " + ifName
+		if vrf != 0 {
+			body["vrf"] = vrf
+			why += " in VRF " + vrfName
+		}
+		o, err := s.c.Post(s.ctx, "/api/ipam/ip-addresses/", body)
+		if err != nil {
+			s.problem("IP %s: %v", addr, err)
+			return
+		}
+		s.change("IP address", addr, "create", why)
+		s.primaryIP(id(o["id"]), addr)
+		return
+	case 1:
+		pick = found[0]
+	default:
+		for _, f := range []func(obj) bool{
+			func(a obj) bool { return onIface(a, here) },
+			func(a obj) bool { return onIface(a, s.ownInterface) },
+		} {
+			for _, a := range found {
+				if pick == nil && f(a) {
+					pick = a
+				}
+			}
+		}
+		if pick == nil && vrf != 0 {
+			var in []obj
+			for _, a := range found {
+				if id(a["vrf"]) == vrf {
+					in = append(in, a)
+				}
+			}
+			if len(in) == 1 {
+				pick = in[0]
+			}
+		}
+		if pick == nil {
+			var l []string
+			for _, a := range found {
+				l = append(l, s.ipLabel(a))
+			}
+			s.problem("IP %s on %s: NetBox has it %d times (%s), none on this device: not written", addr, ifName, len(found), strings.Join(l, ", "))
+			return
+		}
+	}
+	label := s.ipLabel(pick)
+	switch {
+	case onIface(pick, here):
+		s.change("IP address", label, "unchanged", "on "+ifName)
+	case pick["assigned_object_id"] != nil && !onIface(pick, s.ownInterface):
+		other := fmt.Sprintf("%s %d", str(pick["assigned_object_type"]), id(pick["assigned_object_id"]))
+		for _, k := range []string{"device", "virtual_machine"} {
+			if n := str(nested(pick, "assigned_object", k, "name")); n != "" {
+				other += " of " + n
+			}
+		}
+		s.problem("IP %s on %s: NetBox has it on another object (%s): duplicate address, left there", addr, ifName, other)
+		return
+	default:
+		if _, err := s.c.Patch(s.ctx, "/api/ipam/ip-addresses/", id(pick["id"]), obj{"assigned_object_type": "dcim.interface", "assigned_object_id": iid}); err != nil {
+			s.problem("IP %s: %v", addr, err)
+			return
+		}
+		s.change("IP address", label, "update", "assigned to "+ifName)
+	}
+	s.primaryIP(id(pick["id"]), addr)
+}
+
+// primaryIP makes an address the device's primary one of its family when
+// primary_ip is on and the device has none.
+func (s *syncer) primaryIP(ipID int, addr string) {
+	if !s.cfg.PrimaryIP || ipID == 0 {
+		return
+	}
+	field := "primary_ip4"
+	if strings.Contains(addr, ":") {
+		field = "primary_ip6"
+	}
+	if s.dev[field] != nil {
+		return
+	}
+	if _, err := s.c.Patch(s.ctx, "/api/dcim/devices/", s.devID, obj{field: ipID}); err != nil {
+		s.problem("%s: %v", field, err)
+		return
+	}
+	if s.dev == nil {
+		s.dev = obj{}
+	}
+	s.dev[field] = ipID
+	s.change("device", s.rep.Device, "update", field+" "+addr)
 }
 
 // --- inventory items ---------------------------------------------------------
