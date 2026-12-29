@@ -73,6 +73,9 @@ var (
 	cpuNoise   = regexp.MustCompile(`(?i)\((r|tm)\)|\bcpu\b|\bprocessor\b|@.*$`)
 	spaces     = regexp.MustCompile(`\s+`)
 	digits     = regexp.MustCompile(`\d+`)
+	bareDIMM   = regexp.MustCompile(`(?i)^\s*dimm[\s_-]*([a-z]+\d+)\s*$`)
+	bankSocket = regexp.MustCompile(`(?i)^\s*p(\d+)_`)
+	aiomPart   = regexp.MustCompile(`(?i)^AOC-A`) // Supermicro AIOM (OCP 3.0) cards: AOC-ATG-i2TM, AOC-A25G-…
 	hpeDIMM    = regexp.MustCompile(`(?i)^\s*proc(?:essor)?\s*(\d+)\s*dimm\s*(\d+)\s*$`)
 	slotRe     = regexp.MustCompile(`(?i)\bslot\s*(\d+)`)
 	bayRe      = regexp.MustCompile(`(?i)\bbay\s*(\d+)`)
@@ -104,10 +107,18 @@ func cpuGHz(name string, base, max *float64) float64 {
 	return 0
 }
 
-// dimmBay: "PROC 1 DIMM 3" → "P1-DIMM3"; others with their spaces as dashes.
-func dimmBay(loc string) string {
+// dimmBay: "PROC 1 DIMM 3" → "P1-DIMM3"; a Supermicro "DIMMA1" with bank
+// "P0_Node0_Channel0_Dimm0" (socket 0) → "P1-DIMMA1", as its library types
+// name the bay; others with their spaces as dashes.
+func dimmBay(loc, bank string) string {
 	if m := hpeDIMM.FindStringSubmatch(loc); m != nil {
 		return "P" + m[1] + "-DIMM" + m[2]
+	}
+	if m := bareDIMM.FindStringSubmatch(loc); m != nil {
+		if b := bankSocket.FindStringSubmatch(bank); b != nil {
+			n, _ := strconv.Atoi(b[1])
+			return fmt.Sprintf("P%d-DIMM%s", n+1, strings.ToUpper(m[1]))
+		}
 	}
 	return trunc(strings.Trim(spaces.ReplaceAllString(strings.TrimSpace(loc), "-"), "-"), 64)
 }
@@ -241,7 +252,7 @@ func (s *syncer) parts() []part {
 			}
 			size := int(d.SizeBytes >> 30)
 			class := strings.ToUpper(strings.TrimSpace(d.Type))
-			p := part{cat: "dimm", bay: dimmBay(d.Locator), partNo: clean(d.PartNumber), serial: clean(d.Serial),
+			p := part{cat: "dimm", bay: dimmBay(d.Locator, d.BankLocator), partNo: clean(d.PartNumber), serial: clean(d.Serial),
 				failed: d.Status == model.StatusCrit}
 			p.model = firstNonEmpty(p.partNo, strings.TrimSpace(fmt.Sprintf("%dGB %s %s", size, d.Type, d.FormFactor)))
 			p.vendor = s.partVendor(d.Manufacturer, p.model)
@@ -501,7 +512,8 @@ func (s *syncer) cardParts() []part {
 				partNo = firstNonEmpty(partNo, clean(n.PartNumber))
 				width = max(width, n.PCIeWidth)
 			}
-			if slot == "" && serial == "" {
+			aiom := aiomPart.MatchString(partNo)
+			if slot == "" && serial == "" && !aiom {
 				continue // onboard
 			}
 			bay := "PCIe-" + k
@@ -510,6 +522,9 @@ func (s *syncer) cardParts() []part {
 				if s.ocpCard(slot, serial) {
 					bay = "OCP"
 				}
+			}
+			if aiom { // in the OCP slot, which the firmware often does not name
+				bay = "OCP"
 			}
 			p := part{cat: "nic", bay: bay, profile: "Expansion card", key: k, serial: serial, partNo: partNo,
 				model: firstNonEmpty(strings.TrimSpace(ports[0].Model), "Network card"), attrs: obj{}}

@@ -348,8 +348,10 @@ func TestDriveDescLimit(t *testing.T) {
 }
 
 func TestBayNames(t *testing.T) {
-	for in, want := range map[string]string{"PROC 1 DIMM 3": "P1-DIMM3", "Processor 2 DIMM 12": "P2-DIMM12", "DIMM_A1": "DIMM_A1", "CPU1 DIMM A1": "CPU1-DIMM-A1"} {
-		if got := dimmBay(in); got != want {
+	for in, want := range map[string]string{"PROC 1 DIMM 3": "P1-DIMM3", "Processor 2 DIMM 12": "P2-DIMM12", "DIMM_A1": "DIMM_A1", "CPU1 DIMM A1": "CPU1-DIMM-A1",
+		"DIMMA1|P0_Node0_Channel0_Dimm0": "P1-DIMMA1", "DIMMB2|P1_Node0_Channel1_Dimm1": "P2-DIMMB2"} {
+		loc, bank, _ := strings.Cut(in, "|")
+		if got := dimmBay(loc, bank); got != want {
 			t.Errorf("dimmBay(%q) = %q, want %q", in, got, want)
 		}
 	}
@@ -658,5 +660,100 @@ func TestDryRunNewDeviceUsesTemplates(t *testing.T) {
 	created, logs = run(snap2)
 	if created["Slot1"] || !strings.Contains(strings.Join(logs, "\n"), "in bay PCIe1 (Slot1)") {
 		t.Errorf("Slot1 not matched to PCIe1: %v\n%s", created, strings.Join(logs, "\n"))
+	}
+}
+
+// A Supermicro A+ node: SMBIOS says "AS -2115GT-HNTR", the library's type is
+// named for marketing and keeps the model number as part number. Missing,
+// the error names the node's and the chassis' type.
+func TestSyncSupermicroNodeType(t *testing.T) {
+	node := func() *model.Snapshot {
+		s := &model.Snapshot{Hostname: "opsanio-donkey-fern-a0-opsanio-001",
+			System: &model.System{Vendor: "Supermicro", Product: "AS -2115GT-HNTR", Serial: "S0001", ChassisSerial: "C2115", NodePosition: "Node A",
+				PSUs: []model.PSUFRU{{Location: "PSU1", Manufacturer: "Supermicro", Model: "PWS-2K21A-BR", Serial: "P1", Present: true}}},
+			Memory: &model.Memory{DIMMs: []model.DIMM{{Locator: "DIMMA1", BankLocator: "P0_Node0_Channel0_Dimm0", Populated: true, SizeBytes: 32 << 30, Type: "DDR5",
+				Manufacturer: "Samsung", PartNumber: "M321R4GA3BB6-CQK", Serial: "D1"}}},
+			Network: &model.Network{Interfaces: []model.NIC{{Name: "eth0", Kind: "physical", MAC: "3c:ec:ef:00:00:01", PCIAddress: "0000:41:00.0",
+				Model: "I350 Gigabit Network Connection", Vendor: "Intel Corporation", PartNumber: "AOC-ATG-i2TM"}}},
+		}
+		s.Inventory = model.BuildInventory(s)
+		return s
+	}
+	fake := newFake("4.7.0")
+	fake.objs["dcim/manufacturers"] = map[int]obj{2: {"id": 2.0, "name": "Supermicro", "slug": "supermicro"}}
+	fake.next = 10
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "opsanio-pool", "Server"
+	_, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: node()}, true, nil)
+	if err == nil {
+		t.Fatal("no error for a missing device type")
+	}
+	for _, want := range []string{"AS-2115GT-HNTR", "device-types/Supermicro/AS-2115GT-HNTR.yaml", "subdevice_role child", "model AS-2115GT-HNTR Chassis"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error without %q: %v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "AS -") {
+		t.Errorf("error keeps the SMBIOS spelling: %v", err)
+	}
+
+	// the library's way: a marketing name, the model number as part number
+	fake.objs["dcim/device-types"] = map[int]obj{3: {"id": 3.0, "manufacturer": 2.0, "model": "A+ Server 2115GT-HNTR Node", "slug": "supermicro-a-server-2115gt-hntr-node",
+		"part_number": "AS-2115GT-HNTR", "subdevice_role": obj{"value": "child"}}}
+	var logs []string
+	logf := func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
+	if _, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: node()}, true, logf); err != nil && strings.Contains(err.Error(), "is not in NetBox") {
+		t.Fatalf("type not found by its part number: %v", err)
+	}
+	if all := strings.Join(logs, "\n"); !strings.Contains(all, "would create device opsanio-donkey-fern-a0-opsanio-001: Supermicro AS-2115GT-HNTR") {
+		t.Errorf("dry run log:\n%s", all)
+	}
+
+	// types written by hand: node "AS-2115GT-HNTR", chassis "AS-2115GT-HNTR Chassis"
+	fake.objs["dcim/device-types"] = map[int]obj{
+		3: {"id": 3.0, "manufacturer": 2.0, "model": "AS-2115GT-HNTR", "slug": "supermicro-as-2115gt-hntr", "part_number": "AS-2115GT-HNTR",
+			"subdevice_role": obj{"value": "child"}, "_interfaces": "BMC", "_module_bays": "CPU1|CPU1,P1-DIMMA1|P1-DIMMA1,Drive0|Drive0,AIOM|OCP"},
+		4: {"id": 4.0, "manufacturer": 2.0, "model": "AS-2115GT-HNTR Chassis", "slug": "supermicro-as-2115gt-hntr-chassis",
+			"subdevice_role": obj{"value": "parent"}, "_device_bays": "Node A,Node B,Node C,Node D", "_module_bays": "PSU1,PSU2"}}
+	// a dry run of a new device matches against the type's templates
+	fake.objs["dcim/module-bay-templates"] = map[int]obj{
+		5: {"id": 5.0, "device_type": 3.0, "name": "CPU1", "position": "CPU1"}, 6: {"id": 6.0, "device_type": 3.0, "name": "P1-DIMMA1", "position": "P1-DIMMA1"},
+		7: {"id": 7.0, "device_type": 3.0, "name": "Drive0", "position": "Drive0"}, 8: {"id": 8.0, "device_type": 3.0, "name": "AIOM", "position": "OCP"}}
+	logs = nil
+	rep, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: node()}, true, logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := strings.Join(logs, "\n")
+	for _, want := range []string{"would create chassis C2115", "AS-2115GT-HNTR Chassis", "Node A", "in bay P1-DIMMA1", "in bay AIOM"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("dry run log without %q:\n%s", want, all)
+		}
+	}
+	for _, c := range rep.Changes {
+		if c.Object == "module bay" && c.Action == "create" {
+			t.Errorf("a bay the type has is made: %v", c)
+		}
+	}
+}
+
+func TestChassisFinds(t *testing.T) {
+	_, what := chassisFinds("", "", "SYS-220BT-HNTR", "supermicro-sys-220bt-hntr")
+	if what != "model SYS-220BT-HNTR Chassis or SYS-220BT-CHASSIS or slug supermicro-sys-220bt-hntr-chassis" {
+		t.Errorf("what %q", what)
+	}
+	if _, what := chassisFinds("", "CSE-217HQ+-R2K20BP3", "X", "x"); what != "part number CSE-217HQ+-R2K20BP3" {
+		t.Errorf("what %q", what)
+	}
+	if f, _ := chassisFinds("", "", "", ""); len(f) != 0 {
+		t.Errorf("finds %v", f)
+	}
+}
+
+func TestBayKeyCPUDIMM(t *testing.T) {
+	if a, b := bayKey("CPU1 DIMM A1"), bayKey("P1-DIMMA1"); a != b || a != "dimm:1:a1" {
+		t.Errorf("%q %q", a, b)
 	}
 }

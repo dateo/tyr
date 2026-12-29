@@ -56,3 +56,17 @@ func TestMergeCards(t *testing.T) {
 		t.Errorf("NIC without serial changed: %+v", out[2])
 	}
 }
+
+func TestProduct(t *testing.T) {
+	for _, c := range []struct{ vendor, in, want string }{
+		{"Supermicro", "AS -2115GT-HNTR", "AS-2115GT-HNTR"},
+		{"Supermicro", "SYS - 220BT-HNTR ", "SYS-220BT-HNTR"},
+		{"Supermicro", "SSG-6049P-E1CR36L", "SSG-6049P-E1CR36L"},
+		{"HPE", "ProLiant DL325 Gen10 Plus", "ProLiant DL325 Gen10 Plus"},
+		{"HPE", "ProLiant  DL360 Gen10 ", "ProLiant DL360 Gen10"},
+	} {
+		if got := Product(c.vendor, c.in); got != c.want {
+			t.Errorf("Product(%q, %q) = %q, want %q", c.vendor, c.in, got, c.want)
+		}
+	}
+}

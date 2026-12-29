@@ -23,7 +23,7 @@ var (
 	pcieKey  = regexp.MustCompile(`(?i)^(?:pci-?e\s*(?:slot\s*)?|slot\s*)(\d+)$`)
 	psuKey   = regexp.MustCompile(`(?i)^(?:psu|power\s*supply)\s*(?:bay\s*)?(\d+)$`)
 	cpuKey   = regexp.MustCompile(`(?i)^(?:cpu|proc(?:essor)?|socket)\s*(\d+)$`)
-	dimmKey  = regexp.MustCompile(`(?i)^p(?:roc)?\s*(\d+)[\s_-]*dimm[\s_-]*([a-z]*\d+)$`)
+	dimmKey  = regexp.MustCompile(`(?i)^(?:p(?:roc)?|cpu)\s*(\d+)[\s_-]*dimm[\s_-]*([a-z]*\d+)$`)
 	driveKey = regexp.MustCompile(`(?i)^(?:drive|disk|hdd|ssd)\s*(?:bay\s*)?(\d+)$`)
 	// the OCP / FlexibleLOM mezzanine: "OCP3", "OCP 3.0 Slot 10", "FlexLOM",
 	// "Embedded ALOM / Flexible LOM"; not "Embedded LOM" (onboard)
@@ -34,7 +34,8 @@ var (
 
 // bayKey is a bay's identity by kind: "PCI-E Slot 1", "Slot1", "SLOT1" and
 // "PCIe1" are "pcie:1"; "PSU Bay 2" and "PSU2" "psu:2"; "CPU 1" and "CPU1"
-// "cpu:1"; "P1-DIMM3" and "PROC 1 DIMM 3" "dimm:1:3"; "Drive3" "drive:3".
+// "cpu:1"; "P1-DIMM3" and "PROC 1 DIMM 3" "dimm:1:3", "P1-DIMMA1" and
+// "CPU1 DIMM A1" "dimm:1:a1"; "Drive3" "drive:3".
 // Others compare without case, spaces, dashes and underscores.
 func bayKey(name string) string {
 	n := strings.TrimSpace(name)
@@ -140,7 +141,7 @@ func (s *syncer) chassis() error {
 		}
 	}
 	if ch == nil {
-		if ch, err = s.createChassis(serial); err != nil || ch == nil {
+		if ch, err = s.createChassis(serial, dt); err != nil || ch == nil {
 			return err
 		}
 	} else {
@@ -151,34 +152,28 @@ func (s *syncer) chassis() error {
 	return nil
 }
 
-func (s *syncer) createChassis(serial string) (obj, error) {
-	var finds []map[string][]string
-	what := ""
-	if t := s.cfg.ChassisType; t != "" {
-		finds = append(finds, q("model", t), q("slug", t), q("part_number", t))
-		what = t
-	} else if p := s.chassisPart(); p != "" {
-		finds = append(finds, q("part_number", p))
-		what = "part number " + p
-	} else {
+func (s *syncer) createChassis(serial string, node obj) (obj, error) {
+	finds, what := chassisFinds(s.cfg.ChassisType, s.chassisPart(), str(node["model"]), str(node["slug"]))
+	if len(finds) == 0 {
 		return nil, fmt.Errorf("chassis %s: its device type is unknown (no chassis part number in the FRU): set chassis_type", serial)
 	}
-	var dt obj
+	var ct obj
 	for _, f := range finds {
 		o, err := s.c.First(s.ctx, "/api/dcim/device-types/", f)
 		if err != nil {
 			return nil, fmt.Errorf("chassis device type: %w", err)
 		}
 		if o != nil && choice(o["subdevice_role"]) == "parent" {
-			dt = o
+			ct = o
 			break
 		}
 	}
-	if dt == nil {
-		return nil, fmt.Errorf("chassis %s: no parent device type with %s in NetBox: import the chassis type (…-CHASSIS) from the devicetype-library, or set chassis_type", serial, what)
+	if ct == nil {
+		return nil, fmt.Errorf("chassis %s: no parent device type with %s in NetBox: import the chassis type (…-CHASSIS) from the devicetype-library, "+
+			"or write one (subdevice_role parent, a device bay per node), or set chassis_type", serial, what)
 	}
 	name := firstNonEmpty(s.cfg.ChassisName, serial)
-	body := obj{"name": name, "device_type": id(dt["id"]), "site": id(s.dev["site"]), "serial": serial, "status": "active"}
+	body := obj{"name": name, "device_type": id(ct["id"]), "site": id(s.dev["site"]), "serial": serial, "status": "active"}
 	if s.c.AtLeast(3, 6) {
 		body["role"] = id(s.dev["role"])
 	} else {
@@ -194,8 +189,38 @@ func (s *syncer) createChassis(serial string) (obj, error) {
 	if str(o["name"]) == "" {
 		o["name"] = name
 	}
-	s.change("chassis", name, "create", fmt.Sprintf("%s, serial %s", str(dt["model"]), serial))
+	s.change("chassis", name, "create", fmt.Sprintf("%s, serial %s", str(ct["model"]), serial))
 	return o, nil
+}
+
+// chassisFinds are the lookups for a node's chassis type, and what they
+// look for: chassis_type (model, slug or part number), else the FRU's
+// chassis part number, else named after the node's type - model "<node
+// model> Chassis" or slug "<node slug>-chassis", and the library's
+// "<series>-CHASSIS" (SYS-220BT-HNTR → SYS-220BT-CHASSIS).
+func chassisFinds(chassisType, part, nodeModel, nodeSlug string) ([]map[string][]string, string) {
+	if chassisType != "" {
+		return []map[string][]string{q("model", chassisType), q("slug", chassisType), q("part_number", chassisType)}, chassisType
+	}
+	if part != "" {
+		return []map[string][]string{q("part_number", part)}, "part number " + part
+	}
+	var finds []map[string][]string
+	names := []string{}
+	if nodeModel != "" {
+		finds = append(finds, q("model", nodeModel+" Chassis"))
+		names = append(names, "model "+nodeModel+" Chassis")
+		if i := strings.LastIndexByte(nodeModel, '-'); i > 0 {
+			series := nodeModel[:i] + "-CHASSIS"
+			finds = append(finds, q("model", series))
+			names = append(names, series)
+		}
+	}
+	if nodeSlug != "" {
+		finds = append(finds, q("slug", nodeSlug+"-chassis"))
+		names = append(names, "slug "+nodeSlug+"-chassis")
+	}
+	return finds, strings.Join(names, " or ")
 }
 
 // nodeInBay installs the node in the chassis' device bay: from --node-bay
