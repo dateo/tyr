@@ -253,11 +253,11 @@ func (s *syncer) driveParts() []part {
 	if st == nil {
 		return nil
 	}
-	slotOf := map[string]string{}
+	slotOf, ctrlOf := map[string]string{}, map[string]string{}
 	for _, c := range st.Controllers {
 		for _, p := range c.PDs {
 			if k := strings.ToUpper(strings.TrimSpace(p.Serial)); k != "" {
-				slotOf[k] = p.Slot
+				slotOf[k], ctrlOf[k] = p.Slot, c.Model
 			}
 		}
 	}
@@ -290,7 +290,7 @@ func (s *syncer) driveParts() []part {
 		mdl := firstNonEmpty(strings.TrimSpace(d.Model), "Disk")
 		ds = append(ds, drive{p: part{cat: "disk", profile: "Hard disk", vendor: firstNonEmpty(Manufacturer(d.Vendor, mdl), "Unknown"),
 			model: mdl, serial: clean(d.Serial), attrs: a, failed: d.Status == model.StatusCrit,
-			desc: strings.TrimSpace(fmt.Sprintf("%d GB %s", a["size"], t))}, slot: slot})
+			desc: diskDesc(d, t, a["size"].(int), ctrlOf[key])}, slot: slot})
 	}
 	for _, c := range st.Controllers {
 		for _, p := range c.PDs {
@@ -312,9 +312,11 @@ func (s *syncer) driveParts() []part {
 				a["type"] = t
 			}
 			mdl := firstNonEmpty(strings.TrimSpace(p.Model), "Disk")
+			f := driveFacts{controller: c.Model, health: p.State, firmware: p.Firmware, temp: p.TempCelsius,
+				hours: p.PowerOnHours, life: p.LifeLeftPercent, status: p.Status, predicted: p.FailurePredicted}
 			ds = append(ds, drive{p: part{cat: "raid_drive", profile: "Hard disk", vendor: firstNonEmpty(Manufacturer("", mdl), "Unknown"),
 				model: mdl, serial: clean(p.Serial), attrs: a, failed: p.Status == model.StatusCrit,
-				desc: strings.TrimSpace(fmt.Sprintf("%s %s", strings.TrimSpace(p.SizeText), t))}, slot: p.Slot})
+				desc: f.desc(gb, t)}, slot: p.Slot})
 		}
 	}
 	used := map[string]bool{}
@@ -346,6 +348,88 @@ func (s *syncer) driveParts() []part {
 		out = append(out, d.p)
 	}
 	return out
+}
+
+// driveFacts is what the module description of a drive tells beside its
+// size and type: "960 GB SSD | Controller: … | Health: OK | Firmware: … |
+// Life: 87% | Power-on: 12345h | Temp: 31C | Status: OK", and
+// "FAILURE PREDICTED" when SMART or the controller predicts a failure.
+// Other tools (anketa) read these fields; they are updated on every run.
+type driveFacts struct {
+	controller, health, firmware string
+	temp                         *float64
+	hours                        *uint64
+	life                         *float64 // percent of the rated endurance left
+	status                       model.Status
+	predicted                    bool
+}
+
+func diskDesc(d model.Disk, typ string, gb int, ctrl string) string {
+	f := driveFacts{controller: ctrl, firmware: d.Firmware, temp: d.TempCelsius, status: d.Status}
+	if f.controller == "" { // "controller (driver) · port · bay"
+		f.controller, _, _ = strings.Cut(d.Location, " · ")
+	}
+	if m := d.SMART; m != nil {
+		f.hours = m.PowerOnHours
+		if m.WearPercentUsed != nil {
+			left := math.Max(0, 100-*m.WearPercentUsed)
+			f.life = &left
+		}
+		switch {
+		case m.Passed != nil && !*m.Passed:
+			f.health, f.predicted = "FAILED", true
+		case m.SelfTestFailed:
+			f.health = "self-test failed"
+		case m.Passed != nil:
+			f.health = "OK"
+		}
+	}
+	return f.desc(gb, typ)
+}
+
+// desc keeps to NetBox's 200 characters: the least important fields go
+// first (temperature, power-on hours, firmware, controller …).
+func (f driveFacts) desc(gb int, typ string) string {
+	type field struct {
+		text string
+		rank int // lower: kept longer
+	}
+	var fs []field
+	add := func(rank int, label, v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			fs = append(fs, field{label + ": " + strings.ReplaceAll(v, "|", "/"), rank})
+		}
+	}
+	add(4, "Controller", f.controller)
+	add(1, "Health", f.health)
+	add(5, "Firmware", f.firmware)
+	if f.life != nil {
+		add(3, "Life", fmt.Sprintf("%.0f%%", *f.life))
+	}
+	if f.hours != nil {
+		add(6, "Power-on", fmt.Sprintf("%dh", *f.hours))
+	}
+	if f.temp != nil {
+		add(7, "Temp", fmt.Sprintf("%.0fC", *f.temp))
+	}
+	if f.status != model.StatusUnknown {
+		add(2, "Status", f.status.String())
+	}
+	if f.predicted {
+		fs = append(fs, field{"FAILURE PREDICTED", 0})
+	}
+	head := strings.TrimSpace(fmt.Sprintf("%d GB %s", gb, typ))
+	for drop := 8; ; drop-- {
+		parts := []string{head}
+		for _, x := range fs {
+			if x.rank < drop {
+				parts = append(parts, x.text)
+			}
+		}
+		if out := strings.Join(parts, " | "); len([]rune(out)) <= 200 || drop == 0 {
+			return trunc(out, 200)
+		}
+	}
 }
 
 // cardParts: network cards and RAID controllers/HBAs in a PCIe slot. A

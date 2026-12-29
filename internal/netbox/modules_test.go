@@ -19,6 +19,7 @@ func ip(v int) *int { return &v }
 // virtual NIC and two power supplies.
 func hpeBox() *model.Snapshot {
 	yes := true
+	temp, hours, wear := 31.0, uint64(12345), 13.0
 	sock := func(n int) model.CPUSocket {
 		return model.CPUSocket{ID: n - 1, Designation: fmt.Sprintf("Proc %d", n), Populated: &yes,
 			Version: "Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz", Cores: ip(20), Threads: ip(40), Serial: fmt.Sprintf("CPU-SN-%d", n)}
@@ -44,7 +45,8 @@ func hpeBox() *model.Snapshot {
 		Memory: &model.Memory{DIMMs: []model.DIMM{dimm(1, 1), dimm(1, 3), dimm(2, 1), dimm(2, 3)}},
 		Storage: &model.Storage{
 			Disks: []model.Disk{
-				{Name: "sda", Path: "/dev/sda", Model: "MZ7KH960HAJR", Serial: "SSD-1", SizeBytes: 960e9, Kind: "ssd", Interface: "sas"},
+				{Name: "sda", Path: "/dev/sda", Model: "MZ7KH960HAJR", Serial: "SSD-1", SizeBytes: 960e9, Kind: "ssd", Interface: "sas",
+					Firmware: "HXM7904Q", TempCelsius: &temp, SMART: &model.SMART{Passed: &yes, PowerOnHours: &hours, WearPercentUsed: &wear}},
 				{Name: "sdb", Path: "/dev/sdb", Model: "MZ7KH960HAJR", Serial: "SSD-2", SizeBytes: 960e9, Kind: "ssd", Interface: "sas"},
 				{Name: "nvme0n1", Path: "/dev/nvme0n1", Model: "SAMSUNG MZQL21T9HCJR", Serial: "NVME-1", SizeBytes: 1920e9, Kind: "nvme", Interface: "nvme"},
 				{Name: "sdc", Path: "/dev/sdc", Model: "Cruzer", Serial: "STICK", SizeBytes: 16e9, Kind: "usb", Interface: "usb"},
@@ -134,6 +136,11 @@ func TestSyncModules(t *testing.T) {
 	if a := types["P00924-B21"]["attributes"].(obj); a["class"] != "DDR4" || a["size"] != 32.0 || a["data_rate"] != 2933.0 || a["ecc"] != true {
 		t.Errorf("memory attributes %v", a)
 	}
+	for _, m := range fake.all("dcim/modules") {
+		if m["serial"] == "SSD-1" && m["description"] != "960 GB SSD | Controller: HPE Smart Array P408i-a SR Gen10 | Health: OK | Firmware: HXM7904Q | Life: 87% | Power-on: 12345h | Temp: 31C | Status: OK" {
+			t.Errorf("drive description %q", m["description"])
+		}
+	}
 	if a := types["SAMSUNG MZQL21T9HCJR"]["attributes"].(obj); a["type"] != "NVME" || a["size"] != 1920.0 {
 		t.Errorf("NVMe attributes %v", a)
 	}
@@ -194,9 +201,12 @@ func TestSyncModules(t *testing.T) {
 		}
 	}
 
-	// a DIMM fails: its module is marked failed, the others stay
+	// a DIMM fails: its module is marked failed, the others stay; a drive
+	// that SMART gives up on says so in its description (updated)
 	bad := hpeBox()
 	bad.Memory.DIMMs[1].Status = model.StatusCrit
+	no := false
+	bad.Storage.Disks[1].SMART = &model.SMART{Passed: &no}
 	bad.Inventory = model.BuildInventory(bad)
 	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: bad}, false, nil); err != nil {
 		t.Fatal(err)
@@ -204,6 +214,9 @@ func TestSyncModules(t *testing.T) {
 	for _, m := range fake.all("dcim/modules") {
 		if want := map[bool]string{true: "failed", false: "active"}[m["serial"] == "D13"]; m["status"] != want {
 			t.Errorf("module %s status %v, want %s", m["serial"], m["status"], want)
+		}
+		if m["serial"] == "SSD-2" && (!strings.Contains(str(m["description"]), "FAILURE PREDICTED") || !strings.Contains(str(m["description"]), "Health: FAILED")) {
+			t.Errorf("failing drive description %q", m["description"])
 		}
 	}
 }
@@ -312,6 +325,15 @@ func TestSyncAdoptAndReplaceItems(t *testing.T) {
 	}
 	if items[26] == nil {
 		t.Error("the mainboard item (no module) was deleted")
+	}
+}
+
+func TestDriveDescLimit(t *testing.T) {
+	life, hours, temp := 50.0, uint64(1), 30.0
+	f := driveFacts{controller: strings.Repeat("C", 120), health: "OK", firmware: strings.Repeat("F", 40), life: &life, hours: &hours, temp: &temp, predicted: true}
+	d := f.desc(960, "SSD")
+	if len([]rune(d)) > 200 || !strings.Contains(d, "FAILURE PREDICTED") || !strings.Contains(d, "Life: 50%") || strings.Contains(d, "Temp:") {
+		t.Errorf("desc %q", d)
 	}
 }
 
