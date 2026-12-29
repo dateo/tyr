@@ -207,12 +207,13 @@ func TestSyncModules(t *testing.T) {
 	bad.Memory.DIMMs[1].Status = model.StatusCrit
 	no := false
 	bad.Storage.Disks[1].SMART = &model.SMART{Passed: &no}
+	bad.System.PSUs[1].StatusText = "Present, Critical" // no AC input or failed: SMBIOS does not tell
 	bad.Inventory = model.BuildInventory(bad)
 	if _, err := Sync(ctx, cfg, Tags{}, Input{Snap: bad}, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range fake.all("dcim/modules") {
-		if want := map[bool]string{true: "failed", false: "active"}[m["serial"] == "D13"]; m["status"] != want {
+		if want := map[bool]string{true: "failed", false: "active"}[m["serial"] == "D13" || m["serial"] == "PSU-SN-2"]; m["status"] != want {
 			t.Errorf("module %s status %v, want %s", m["serial"], m["status"], want)
 		}
 		if m["serial"] == "SSD-2" && (!strings.Contains(str(m["description"]), "FAILURE PREDICTED") || !strings.Contains(str(m["description"]), "Health: FAILED")) {

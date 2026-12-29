@@ -1,11 +1,12 @@
  TYR  srv-degraded-01  Supermicro SYS-120U-TNR · S/N S412345X3A01234 · up 9d 0h                                  fixture  updated now  26 crit 27 warn   ✖ CRIT
  1 Overview ✖53   2 CPU ✖8   3 Memory ✖9   4 Storage ✖13   5 Power ✖2   6 Network ✖9   7 GPU/NPU ✖6   8 Events ✖5   9 Stress   0 Inventory                ? help
- ✖ CRIT  48 components · 15 with problems · serials visible                                                                                        v List · Tree
+ ✖ CRIT  48 components · 16 with problems · serials visible                                                                                        v List · Tree
 
 Search ╭─ / to search ────────╮  Category  all  system chassis board BMC CPU DIMM disk volume RAID RAID PD NIC xcvr GPU PSU FRU
 
    Type    Location           Vendor            Model                                 Part number          Serial                  Firmware
-▌✖ DIMM    P2-DIMMB1          Samsung           DDR4 DIMM                             M393A4K40EB3-CWE     3A5F0012                –                           ┃
+▌✖ PSU     PSU2               SUPERMICRO        PWS-1K22A-1R                          –                    P1K22CL21123452         1.4                         ┃
+ ✖ DIMM    P2-DIMMB1          Samsung           DDR4 DIMM                             M393A4K40EB3-CWE     3A5F0012                –                           ┃
  ✖ disk    /dev/sdd           –                 ST4000NM000A-2HZ100                   –                    WJG0A004                SN04                        ┃
  ✖ volume  /dev/sdf           IET               VIRTUAL-DISK                          –                    –                       0001                        ┃
  ✖ RAID    controller 0       –                 AVAGO MegaRAID SAS 9361-8i            –                    SK94012345              4.680.00-8527               ┃
@@ -24,7 +25,6 @@ Search ╭─ / to search ────────╮  Category  all  system cha
  ● board   mainboard          Supermicro        X12DPU-6                              –                    OM21AS012345            –                           ┃
  ● BMC     BMC                Supermicro        –                                     –                    –                       1.40                        ┃
  ● PSU     PSU1               SUPERMICRO        PWS-1K22A-1R                          –                    P1K22CL21123451         1.4                         ┃
- ● PSU     PSU2               SUPERMICRO        PWS-1K22A-1R                          –                    P1K22CL21123452         1.4                         ┃
  ● FRU     Builtin FRU Device Supermicro        SYS-120U-TNR                          SYS-120U-TNR         S412345X3A01234         –                           ┃
  ● FRU     PS1                SUPERMICRO        PWS-1K22A-1R                          PWS-1K22A-1R         P1K22CL21123451         –                           ┃
  ● FRU     PS2                SUPERMICRO        PWS-1K22A-1R                          PWS-1K22A-1R         P1K22CL21123452         –                           ┃

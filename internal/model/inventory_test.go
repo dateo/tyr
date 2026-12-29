@@ -66,3 +66,37 @@ func TestFailedLeavesOutVolumes(t *testing.T) {
 		t.Errorf("failed = %v, want [/dev/sda]", failed)
 	}
 }
+
+// A critical power supply is critical in the inventory, whether SMBIOS
+// says so ("Present, Critical") or only the Power section does.
+func TestPSUStatus(t *testing.T) {
+	s := &Snapshot{
+		System: &System{PSUs: []PSUFRU{
+			{Location: "Power Supply 1", Serial: "5XLNV0HLLEPJPL", StatusText: "Present, OK", Present: true},
+			{Location: "Power Supply 2", Serial: "5XLNV0HLLEPJHM", StatusText: "Present, Critical", Present: true},
+			{Location: "Power Supply 3", StatusText: "Present, OK", Present: true},
+			{Location: "Power Supply 4", Present: false},
+		}},
+		Power: &Power{Supplies: []PowerSupply{
+			{Name: "Power Supply 1", Serial: "5XLNV0HLLEPJPL", Status: StatusOK},
+			{Name: "Power Supply 3", Status: StatusCrit},
+		}},
+	}
+	want := map[string]Status{"Power Supply 1": StatusOK, "Power Supply 2": StatusCrit, "Power Supply 3": StatusCrit, "Power Supply 4": StatusUnknown}
+	n := 0
+	for _, c := range BuildInventory(s) {
+		if c.Category != "psu" {
+			continue
+		}
+		n++
+		if c.Status != want[c.Location] {
+			t.Errorf("%s: %v, want %v", c.Location, c.Status, want[c.Location])
+		}
+		if c.Failed() != (want[c.Location] == StatusCrit) {
+			t.Errorf("%s: Failed() = %v", c.Location, c.Failed())
+		}
+	}
+	if n != 4 {
+		t.Errorf("%d PSUs in the inventory", n)
+	}
+}

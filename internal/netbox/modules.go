@@ -237,7 +237,7 @@ func (s *syncer) parts() []part {
 			// No profile: "Power supply" requires the input current and
 			// voltage, which SMBIOS does not tell.
 			out = append(out, part{cat: "psu", bay: fmt.Sprintf("PSU%d", n), vendor: firstNonEmpty(Manufacturer(p.Manufacturer, mdl), "Unknown"),
-				model: mdl, serial: clean(p.Serial), desc: desc})
+				model: mdl, serial: clean(p.Serial), desc: desc, failed: snap.PSUStatus(p) == model.StatusCrit})
 		}
 	}
 	s.partList = out
