@@ -65,7 +65,7 @@ func TestHealthy(t *testing.T) {
 
 func TestDegraded(t *testing.T) {
 	n := collect(t, "server-degraded")
-	if n.Status != model.StatusCrit || n.Summary != "2/4 ports up, bond0 CRIT, wg0 WireGuard 0/2 peers" {
+	if n.Status != model.StatusWarn || n.Summary != "2/4 ports up, bond0 WARN, wg0 WireGuard 0/2 peers" {
 		t.Errorf("%v %q", n.Status, n.Summary)
 	}
 	got := map[string]string{}
@@ -83,6 +83,10 @@ func TestDegraded(t *testing.T) {
 		if got[code] != msg {
 			t.Errorf("%s: %q, want %q", code, got[code], msg)
 		}
+	}
+	// a port without link is a warning, not a failed part
+	if e := nic(n, "ens1f1"); e.Status != model.StatusWarn {
+		t.Errorf("ens1f1 %v", e.Status)
 	}
 	if n.BMC == nil || n.BMC.IP != "10.10.0.121" {
 		t.Errorf("bmc %+v", n.BMC)

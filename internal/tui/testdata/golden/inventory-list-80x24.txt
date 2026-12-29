@@ -1,5 +1,5 @@
- TYR  srv-degraded-01                              fixture  now  26/27   ✖ CRIT
-1✖53 2✖8 3✖9 4✖13 5✖2 6✖9 7✖6 8✖5 9  0 Inventory                          ? help
+ TYR  srv-degraded-01                              fixture  now  24/29   ✖ CRIT
+1✖53 2✖8 3✖9 4✖13 5✖2 6▲9 7✖6 8✖5 9  0 Inventory                          ? help
  ✖ CRIT  48 components · 16 with problems · serials visible        v List · Tree
 
 Search ╭─ / to search ────────╮  Category  all  f cycles
@@ -11,7 +11,6 @@ Search ╭─ / to search ────────╮  Category  all  f cycles
  ✖ volume  /dev/sdf           VIRTUAL-DISK            –                        ┃
  ✖ RAID    controller 0       AVAGO MegaRAID SAS 936… SK94012345               │
  ✖ RAID PD c0 252:2           ST2000NM0055-1V4104     ZFL4A002                 │
- ✖ NIC     ens1f1 4b:00.1     Ethernet Controller E8… B49691A00010             │
  ✖ xcvr    ens1f1             25G Ethernet: 25G Base… X7A0B11                  │
  ✖ GPU     GPU1 ca:00.0       NVIDIA A100 80GB PCIe   1324420012346            │
  ▲ system  srv-degraded-01    SYS-120U-TNR            S412345X3A01234          │
@@ -20,5 +19,6 @@ Search ╭─ / to search ────────╮  Category  all  f cycles
  ▲ disk    /dev/sdc           ST4000NM000A-2HZ100     WJG0A003                 │
  ▲ NIC     eno1 03:00.0       I350 Gigabit Network C… 3CECEF100001             │
  ▲ NIC     ens1f0 4b:00.0     Ethernet Controller E8… B49691A00010             │
+ ▲ xcvr    ens1f0             25G Ethernet: 25G Base… X7A0B10                  │
 
 / search  f category  enter page  c copy serial  v tree  ! problems  ? help

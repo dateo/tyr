@@ -441,6 +441,14 @@ Findings include `link_down`, `bond_degraded`, a port below its own or the
 partner's speed, `half_duplex`, `crc_errors`, and `transceiver` optics out of
 range.
 
+A configured port without link (`link_down`) and a bond with some members
+down (`bond_degraded`) are warnings: the cause is mostly a cable, a
+transceiver or the switch port, not the server, so the port's card is not a
+failed part and does not mark the device or its module `failed` in NetBox.
+Only a bond with no member up (`bond_down`) is critical: the host is cut off
+from that network. A transceiver with optics out of its alarm range stays
+critical.
+
 #### VPN interfaces
 
 Tunnels are always shown: WireGuard (by its device type), OpenVPN and other
