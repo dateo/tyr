@@ -45,7 +45,7 @@ func (r *Report) Summary() string {
 		n[c.Action]++
 	}
 	var parts []string
-	for _, a := range []string{"create", "update", "set", "remove", "delete"} {
+	for _, a := range []string{"create", "install", "update", "set", "remove", "delete"} {
 		if n[a] > 0 {
 			parts = append(parts, fmt.Sprintf("%s %d", a, n[a]))
 		}
@@ -63,7 +63,7 @@ func (r *Report) Summary() string {
 type Change struct {
 	Object string `json:"object"` // device, interface, inventory item, IP address, tag, custom field, journal
 	Name   string `json:"name"`
-	Action string `json:"action"` // create, update, unchanged, set, remove, delete
+	Action string `json:"action"` // create, install (a module), update, unchanged, set, remove, delete
 	Detail string `json:"detail,omitempty"`
 }
 
@@ -83,6 +83,15 @@ type syncer struct {
 	devCrit bool
 	done    int // objects reported to OnChange
 	total   int // about how many there will be
+	serial  string // the machine's serial number, as identified
+
+	partsDone bool
+	partList  []part
+	profiles  map[string]int  // module type profile name -> id (0: not in NetBox)
+	mtypes    map[string]int  // manufacturer|model -> module type id
+	modFailed map[string]bool // categories whose modules were not all written
+	ifaceIDs  map[string]int  // interface name -> id
+	ifaces    map[string]obj  // interface name -> as found in NetBox
 }
 
 // estimate is about how many objects a sync reports: the device, its
@@ -105,6 +114,9 @@ func (s *syncer) estimate() int {
 	}
 	if s.cfg.Inventory {
 		n += len(s.items())
+	}
+	if s.modulesOn() {
+		n += len(s.parts())
 	}
 	n += len(s.cfg.CustomFields)
 	if s.cfg.Platform != "" {
@@ -132,13 +144,15 @@ func Sync(ctx context.Context, cfg Config, tags Tags, in Input, dryRun bool, log
 	c := NewClient(cfg, log)
 	c.DryRun = dryRun
 	s := &syncer{c: c, cfg: cfg, tags: tags, in: in, log: log, ctx: ctx,
-		rep: &Report{DryRun: dryRun}, manuf: map[string]int{}, roles: map[string]int{}}
+		rep: &Report{DryRun: dryRun}, manuf: map[string]int{}, roles: map[string]int{},
+		profiles: map[string]int{}, mtypes: map[string]int{}, modFailed: map[string]bool{},
+		ifaceIDs: map[string]int{}, ifaces: map[string]obj{}}
 	s.facts = ComputeFacts(in.Snap, in.Result)
-	s.total = s.estimate()
 	ver, err := c.Status(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("NetBox %s: %w", cfg.URL, err)
 	}
+	s.total = s.estimate()
 	s.rep.Version = ver
 	log("NetBox %s (version %s)%s", cfg.URL, ver, map[bool]string{true: " - dry run, nothing is written"}[dryRun])
 	if err := s.device(); err != nil {
@@ -147,7 +161,10 @@ func Sync(ctx context.Context, cfg Config, tags Tags, in Input, dryRun bool, log
 	if cfg.Interfaces {
 		s.step("interfaces", s.interfaces)
 	}
-	if cfg.Inventory {
+	if s.modulesOn() {
+		s.step("modules", s.modules)
+	}
+	if cfg.Inventory || s.modulesOn() {
 		s.step("inventory items", s.inventory)
 	}
 	s.step("device status, tags and custom fields", s.deviceFields)
@@ -238,6 +255,7 @@ func (s *syncer) device() error {
 	}
 	ident := Identify(s.in.Snap)
 	serial := ident.Serial
+	s.serial = serial
 	name := s.in.Snap.Hostname
 	if genericHost(name) {
 		name = "" // the live ISO is "tyr-live" on every machine
@@ -274,6 +292,16 @@ func (s *syncer) device() error {
 		}
 		if dev = d; dev != nil {
 			s.found("name", dev)
+		}
+	}
+	if dev == nil && serial != "" && name != "" { // made by hand, before it had a serial number: adopted
+		d, err := s.c.First(s.ctx, "/api/dcim/devices/", q("name", name))
+		if err != nil {
+			return fmt.Errorf("find device %s: %w", name, err)
+		}
+		if d != nil && clean(str(d["serial"])) == "" {
+			dev = d
+			s.found("name (no serial number in NetBox yet)", dev)
 		}
 	}
 	if dev == nil {
@@ -374,10 +402,9 @@ func (s *syncer) createDevice(name, serial string, y *model.System) error {
 	if err != nil {
 		return err
 	}
-	tid, err := s.getOrCreate("/api/dcim/device-types/", q("model", product, "manufacturer_id", fmt.Sprint(mid)),
-		obj{"manufacturer": mid, "model": product, "slug": slugify(vendor + "-" + product), "u_height": 1})
+	tid, err := s.deviceType(mid, vendor, product, clean(y.SKU))
 	if err != nil {
-		return fmt.Errorf("device type %s: %w", product, err)
+		return err
 	}
 	rid, err := s.getOrCreate("/api/dcim/device-roles/", q("name", s.cfg.Role),
 		obj{"name": s.cfg.Role, "slug": slugify(s.cfg.Role), "color": "607d8b"})
@@ -434,6 +461,41 @@ func firstNonEmpty(ss ...string) string {
 	return ""
 }
 
+// deviceType finds the chassis' device type by manufacturer and model, then
+// by its slug and part number (the SMBIOS SKU), as the devicetype-library
+// names them. Not found, it is made only with create_device_types - a
+// minimal type without module bays and ports; the library's brings them.
+func (s *syncer) deviceType(mid int, vendor, product, sku string) (int, error) {
+	m := fmt.Sprint(mid)
+	finds := []map[string][]string{q("model", product, "manufacturer_id", m), q("slug", slugify(vendor+"-"+product))}
+	if sku != "" {
+		finds = append(finds, q("part_number", sku, "manufacturer_id", m))
+	}
+	for _, f := range finds {
+		o, err := s.c.First(s.ctx, "/api/dcim/device-types/", f)
+		if err != nil {
+			return 0, fmt.Errorf("device type %s: %w", product, err)
+		}
+		if o != nil {
+			return id(o["id"]), nil
+		}
+	}
+	if !s.cfg.CreateDeviceTypes {
+		return 0, fmt.Errorf("device type %s %s (part number %s) is not in NetBox: import device-types/%s/<model>.yaml from the devicetype-library "+
+			"(https://github.com/netbox-community/devicetype-library) with its module bays, or set \"create_device_types\": true",
+			vendor, product, firstNonEmpty(sku, "-"), vendor)
+	}
+	body := obj{"manufacturer": mid, "model": product, "slug": slugify(vendor + "-" + product)}
+	if sku != "" {
+		body["part_number"] = trunc(sku, 50)
+	}
+	tid, err := s.getOrCreate("/api/dcim/device-types/", q("model", product, "manufacturer_id", m), body)
+	if err != nil {
+		return 0, fmt.Errorf("device type %s: %w", product, err)
+	}
+	return tid, nil
+}
+
 // getOrCreate finds an object by query, else creates it; returns its id.
 func (s *syncer) getOrCreate(path string, find map[string][]string, create obj) (int, error) {
 	o, err := s.c.First(s.ctx, path, find)
@@ -487,7 +549,7 @@ func (s *syncer) manufacturer(name string) (int, error) {
 // ifType maps a port to a NetBox interface type.
 func ifType(n model.NIC) string {
 	sp := nicSpeed(n)
-	fibre := strings.Contains(strings.ToLower(n.PortType), "fibre") || strings.Contains(strings.ToLower(n.PortType), "direct attach") || n.Module != nil
+	fibre := n.Pluggable || strings.Contains(strings.ToLower(n.PortType), "fibre") || strings.Contains(strings.ToLower(n.PortType), "direct attach") || n.Module != nil
 	switch {
 	case sp >= 400000:
 		return "400gbase-x-qsfpdd"
@@ -534,6 +596,7 @@ func (s *syncer) interfaces() error {
 	byName := map[string]obj{}
 	for _, e := range existing {
 		byName[str(e["name"])] = e
+		s.ifaces[str(e["name"])] = e
 	}
 	n := 0
 	for _, x := range nw.Interfaces {
@@ -541,7 +604,7 @@ func (s *syncer) interfaces() error {
 			s.vpnInterface(byName[x.Name], x)
 			continue
 		}
-		if x.Kind != "physical" {
+		if x.Kind != "physical" || isUSBNIC(x) { // the BMC's USB host interface is no port of the server
 			continue
 		}
 		desc := strings.TrimSpace(x.Vendor + " " + x.Model)
@@ -565,35 +628,65 @@ func (s *syncer) interfaces() error {
 			continue
 		}
 		n++
+		s.ifaceIDs[x.Name] = iid
 		if x.MAC != "" {
 			s.mac(iid, byName[x.Name], x.MAC)
 		}
 	}
 	s.log("interfaces: %d ports", n)
 	if b := nw.BMC; b != nil && (b.MAC != "" || validIP(b.IP)) {
-		name := "bmc"
-		for _, cand := range []string{"iLO", "iDRAC", "BMC", "bmc", "IPMI", "XCC"} {
-			if byName[cand] != nil {
+		// iLO (HPE), iDRAC (Dell), else BMC: the names tools look for. One
+		// of these from the device type is used as it is; another one
+		// (XCC, IPMI, bmc) is renamed.
+		name := bmcName(s.in.Snap.System)
+		var cur obj
+		for _, cand := range []string{name, "iLO", "iDRAC", "BMC"} {
+			if cur = byName[cand]; cur != nil {
 				name = cand
 				break
+			}
+		}
+		if cur == nil {
+			for _, cand := range []string{"bmc", "IPMI", "XCC", "ipmi", "xcc"} {
+				if cur = byName[cand]; cur != nil {
+					break
+				}
 			}
 		}
 		info := "management only"
 		if b.MAC != "" {
 			info += ", MAC " + strings.ToUpper(b.MAC)
 		}
-		iid, err := s.upsertInterface(byName[name], name, "1000base-t", true, obj{"description": "management controller"}, info)
+		body := obj{"description": "management controller"}
+		if cur != nil {
+			body["name"], body["mgmt_only"] = name, true
+		}
+		iid, err := s.upsertInterface(cur, name, "1000base-t", true, body, info)
 		if err != nil {
 			return fmt.Errorf("BMC interface: %w", err)
 		}
 		if b.MAC != "" {
-			s.mac(iid, byName[name], b.MAC)
+			s.mac(iid, cur, b.MAC)
 		}
 		if validIP(b.IP) {
 			s.oobIP(iid, b)
 		}
 	}
 	return nil
+}
+
+// bmcName is the BMC interface's name by the server's maker.
+func bmcName(y *model.System) string {
+	if y == nil {
+		return "BMC"
+	}
+	switch Manufacturer(y.Vendor, "") {
+	case "HPE", "HP":
+		return "iLO"
+	case "Dell":
+		return "iDRAC"
+	}
+	return "BMC"
 }
 
 // vpnInterface writes a VPN as a virtual interface with its addresses.
@@ -930,7 +1023,7 @@ func (s *syncer) items() []model.Component {
 	}
 	var comps []model.Component
 	for _, c := range inventory(s.in.Snap) {
-		if !slices.Contains(cats, c.Category) || c.Detail == "empty socket" || (c.Category == "disk" && skip[c.Location]) {
+		if !slices.Contains(cats, c.Category) || c.Detail == "empty socket" || (c.Category == "disk" && skip[c.Location]) || s.moduled(c) {
 			continue
 		}
 		comps = append(comps, c)
@@ -939,7 +1032,6 @@ func (s *syncer) items() []model.Component {
 }
 
 func (s *syncer) inventory() error {
-	comps := s.items()
 	var existing []obj
 	if !s.newDevice() {
 		var err error
@@ -947,6 +1039,11 @@ func (s *syncer) inventory() error {
 			return err
 		}
 	}
+	existing = s.dropModuledItems(existing)
+	if !s.cfg.Inventory {
+		return nil
+	}
+	comps := s.items()
 	byName, bySerial := map[string]obj{}, map[string]obj{}
 	for _, e := range existing {
 		byName[str(e["name"])] = e
@@ -1095,6 +1192,11 @@ func (s *syncer) deviceFields() error {
 			body["status"] = "active"
 			s.change("device", s.rep.Device, "update", "status active again (was failed)")
 		}
+	}
+	// a device recorded before it had a serial number gets it
+	if s.serial != "" && !s.newDevice() && clean(str(s.dev["serial"])) == "" {
+		body["serial"] = trunc(s.serial, 50)
+		s.change("device", s.rep.Device, "update", "serial "+s.serial)
 	}
 	// tags: rules own their tags; other tags stay as they are
 	var curTags []int

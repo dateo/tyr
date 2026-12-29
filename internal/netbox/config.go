@@ -40,7 +40,15 @@ type Config struct {
 
 	// What to write.
 	Interfaces bool `json:"interfaces"` // NICs, MACs, BMC interface and IP
-	Inventory  bool `json:"inventory"`  // an inventory item per component
+	Inventory  bool `json:"inventory"`  // an inventory item per component (not for parts written as modules)
+	// Modules writes processors, memory, drives, expansion cards and power
+	// supplies as modules in module bays, with module type profiles
+	// (NetBox 4.3+); their inventory items written before are deleted.
+	Modules bool `json:"modules"`
+	// CreateDeviceTypes makes a device type Tyr does not find in NetBox. Off,
+	// a device of an unknown type is not created: import its type from the
+	// devicetype-library first (it brings the module bays and the ports).
+	CreateDeviceTypes bool `json:"create_device_types"`
 	MarkFailed bool `json:"mark_failed"`
 	Journal    bool `json:"journal"`
 	Prune      bool `json:"prune"` // delete inventory items Tyr wrote that are gone
@@ -68,7 +76,7 @@ var DefaultCategories = []string{"board", "bmc", "cpu", "dimm", "disk", "raid_co
 // Defaults is a config before the file is applied.
 func Defaults() Config {
 	return Config{Role: "Server", Name: "hostname", Status: "active", Platform: "{os}",
-		Interfaces: true, Inventory: true, MarkFailed: true, Journal: true}
+		Interfaces: true, Inventory: true, Modules: true, MarkFailed: true, Journal: true}
 }
 
 // Enabled reports whether NetBox is configured at all.

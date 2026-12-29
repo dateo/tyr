@@ -38,7 +38,8 @@ func newFake(version string) *fakeNetBox {
 
 var related = map[string]string{"manufacturer": "dcim/manufacturers", "device_type": "dcim/device-types",
 	"role": "", "site": "dcim/sites", "tenant": "tenancy/tenants", "device": "dcim/devices",
-	"primary_mac_address": "dcim/mac-addresses", "oob_ip": "ipam/ip-addresses"}
+	"primary_mac_address": "dcim/mac-addresses", "oob_ip": "ipam/ip-addresses",
+	"module_bay": "dcim/module-bays", "module_type": "dcim/module-types", "profile": "dcim/module-type-profiles", "module": "dcim/modules"}
 
 func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
@@ -224,6 +225,7 @@ func TestSync(t *testing.T) {
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
 	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
 	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "Lab", "Server"
 	cfg.CustomFields = map[string]string{"memory": "{memory_gb} GB"}
 	tags := Tags{Rules: []TagRule{{"Big Memory", "memory_gb >= 1"}, {"gpu", "gpus > 100"}, {"tested", `verdict == "PASS"`}}}
@@ -339,6 +341,7 @@ func TestSyncDryRunAndErrors(t *testing.T) {
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
 	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
 	cfg.URL, cfg.Token = srv.URL, "secret"
 	ctx := context.Background()
 
@@ -500,6 +503,7 @@ func TestSyncPlatform(t *testing.T) {
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
 	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
 	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "Lab", "Server"
 	ctx := context.Background()
 	platform := func() string {
@@ -596,6 +600,7 @@ func TestSyncWithoutSerial(t *testing.T) {
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
 	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
 	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "Lab", "Server"
 	ctx := context.Background()
 	rep, err := Sync(ctx, cfg, Tags{}, Input{Snap: &snap}, false, nil)
@@ -631,6 +636,7 @@ func TestSyncWithoutSerial(t *testing.T) {
 
 func TestUnreachable(t *testing.T) {
 	cfg := Defaults()
+	cfg.CreateDeviceTypes = true
 	cfg.URL, cfg.Token = "http://127.0.0.1:1", "x"
 	_, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: &model.Snapshot{}}, true, nil)
 	if err == nil || !Unreachable(err) {
