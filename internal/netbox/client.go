@@ -59,10 +59,16 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("%s %s: HTTP %d %s", e.Method, e.Path, e.Code, b)
 }
 
+// madeUpID is the id of an object a dry run would make: negative, and
+// never handed out twice.
+func (c *Client) madeUpID() int {
+	c.fakeID--
+	return c.fakeID
+}
+
 func (c *Client) do(ctx context.Context, method, path string, q url.Values, body any) (obj, error) {
 	if c.DryRun && method != http.MethodGet {
-		c.fakeID--
-		return obj{"id": float64(c.fakeID)}, nil
+		return obj{"id": float64(c.madeUpID())}, nil
 	}
 	u := c.base + path
 	if len(q) > 0 {

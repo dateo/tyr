@@ -589,3 +589,74 @@ func TestPartVendorFallsBackToSystem(t *testing.T) {
 		}
 	}
 }
+
+// A dry run for a device NetBox does not have yet matches the bays NetBox
+// will make from the type's templates: as --apply will, so only the bays
+// the type lacks show as "would create". The card in Slot 10, which the
+// BMC lists in the OCP mezzanine, goes into the type's FlexLOM bay.
+func TestDryRunNewDeviceUsesTemplates(t *testing.T) {
+	fake := seeded()
+	fake.objs["dcim/device-types"][8] = obj{"id": 8.0, "manufacturer": 6.0, "model": "ProLiant DL325 Gen10 Plus", "slug": "hpe-proliant-dl325-gen10-plus"}
+	fake.objs["dcim/module-bay-templates"] = map[int]obj{}
+	for i, n := range []string{"PSU1", "PSU2", "FlexLOM", "PCIe1", "PCIe2", "PCIe3"} {
+		fake.objs["dcim/module-bay-templates"][1+i] = obj{"id": float64(1 + i), "device_type": 8.0, "name": n, "position": n}
+	}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "opsanio-pool", "Server"
+	run := func(snap *model.Snapshot) (map[string]bool, []string) {
+		var logs []string
+		rep, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: snap}, true, func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(fake.writes) != 0 {
+			t.Fatalf("dry run wrote %v", fake.writes)
+		}
+		created := map[string]bool{}
+		for _, c := range rep.Changes {
+			if c.Object == "module bay" && c.Action == "create" {
+				created[c.Name] = true
+			}
+		}
+		return created, logs
+	}
+
+	snap := hpeBox()
+	snap.System.Product = "ProLiant DL325 Gen10 Plus"
+	for i := range snap.Network.Interfaces {
+		if snap.Network.Interfaces[i].PCISlot == "1" {
+			snap.Network.Interfaces[i].PCISlot = "10"
+		}
+	}
+	snap.System.Devices = []model.Device{{Name: "HPE Ethernet 10/25Gb 2-port SFP28 OCP3 Adapter", Location: "OCP 3.0 Slot 10", Serial: "CARD-SN-1"}}
+	created, logs := run(snap)
+	for _, b := range []string{"PSU1", "PSU2", "Slot1", "Slot10", "OCP", "FlexLOM"} {
+		if created[b] {
+			t.Errorf("would create bay %s, which the type has", b)
+		}
+	}
+	if !created["CPU1"] || !created["Drive0"] {
+		t.Errorf("bays the type lacks not planned: %v", created)
+	}
+	all := strings.Join(logs, "\n")
+	for _, want := range []string{"in bay FlexLOM (OCP)", "865414-B21 in bay PSU1"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("log without %q:\n%s", want, all)
+		}
+	}
+
+	// without the BMC's word Slot 10 is not taken for the mezzanine
+	snap.System.Devices = nil
+	if created, _ := run(snap); !created["Slot10"] {
+		t.Errorf("Slot10 without evidence: %v", created)
+	}
+	// a PCIe card in Slot 1 goes into PCIe1
+	snap2 := hpeBox()
+	snap2.System.Product = "ProLiant DL325 Gen10 Plus"
+	created, logs = run(snap2)
+	if created["Slot1"] || !strings.Contains(strings.Join(logs, "\n"), "in bay PCIe1 (Slot1)") {
+		t.Errorf("Slot1 not matched to PCIe1: %v\n%s", created, strings.Join(logs, "\n"))
+	}
+}

@@ -173,6 +173,33 @@ func (s *syncer) partVendor(vendor, model string) string {
 	return ""
 }
 
+// ocpCard tells whether the card in a numbered slot ("10" on a DL325
+// Gen10 Plus) sits in the OCP / FlexibleLOM mezzanine: the BMC's device
+// inventory lists it (by serial, else by the slot's number) at such a
+// location ("OCP 3.0 Slot 10"). Without that evidence the slot stays a
+// bay of its own.
+func (s *syncer) ocpCard(slot, serial string) bool {
+	y := s.in.Snap.System
+	if y == nil {
+		return false
+	}
+	n := lastNumber(slot)
+	for _, d := range y.Devices {
+		if !ocpKey.MatchString(d.Location) {
+			continue
+		}
+		if serial != "" && strings.EqualFold(clean(d.Serial), serial) {
+			return true
+		}
+		if serial == "" || clean(d.Serial) == "" {
+			if n >= 0 && lastNumber(d.Location) == n {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // parts lists the components written as modules (cached: estimate, items
 // and modules all need it).
 func (s *syncer) parts() []part {
@@ -480,6 +507,9 @@ func (s *syncer) cardParts() []part {
 			bay := "PCIe-" + k
 			if slot != "" {
 				bay = slotBay(slot)
+				if s.ocpCard(slot, serial) {
+					bay = "OCP"
+				}
 			}
 			p := part{cat: "nic", bay: bay, profile: "Expansion card", key: k, serial: serial, partNo: partNo,
 				model: firstNonEmpty(strings.TrimSpace(ports[0].Model), "Network card"), attrs: obj{}}
@@ -662,8 +692,22 @@ func (s *syncer) modules() error {
 		if mods, err = s.c.List(s.ctx, "/api/dcim/modules/", q("device_id", fmt.Sprint(s.devID))); err != nil {
 			return err
 		}
+	} else if s.devTypeID > 0 {
+		// a dry run for a device not made yet: NetBox will make its bays
+		// from the type's templates, so match against those
+		tpl, err := s.c.List(s.ctx, "/api/dcim/module-bay-templates/", q("device_type_id", fmt.Sprint(s.devTypeID)))
+		if err != nil {
+			return err
+		}
+		for _, t := range tpl {
+			bays = append(bays, obj{"id": float64(s.c.madeUpID()), "name": t["name"], "position": t["position"]})
+		}
 	}
 	bayID := bayIndex(bays) // by kind: "PCI-E Slot 1" is Slot1, "PSU Bay 2" PSU2
+	nameOf := map[int]string{}
+	for _, b := range bays {
+		nameOf[id(b["id"])] = str(b["name"])
+	}
 	inBay, bySerial := map[int]obj{}, map[string]obj{}
 	for _, m := range mods {
 		inBay[id(m["module_bay"])] = m
@@ -707,6 +751,9 @@ func (s *syncer) modules() error {
 			cur = nil
 		}
 		name := p.model + " in bay " + p.bay
+		if n := nameOf[bid]; n != "" && n != p.bay {
+			name = p.model + " in bay " + n + " (" + p.bay + ")"
+		}
 		var mid int
 		if cur == nil {
 			if _, ok := body["status"]; !ok {

@@ -74,6 +74,16 @@ Inventory items are deprecated since NetBox 4.3.
   library's HPE DL360 Gen10 the network card goes into `PCI-E Slot 1` and the
   power supplies into `PSU Bay 1` and `PSU Bay 2`. Bays the type has none
   of (the DL360's processors, DIMMs and drives) are added to the device.
+  The OCP / FlexibleLOM mezzanine is one kind (`OCP3`, `FlexLOM`,
+  `Embedded ALOM / Flexible LOM`): a card goes there when its slot is
+  named so, or when the BMC's device inventory lists it at such a
+  location (`OCP 3.0 Slot 10`, by serial, else by the slot's number). A
+  numbered slot without that evidence, like the DL325 Gen10 Plus's
+  `Slot 10` when Tyr cannot read the BMC, stays a bay of its own.
+  A dry run for a device not in NetBox yet matches the bays NetBox will
+  make from the type's module bay templates, so it shows what `--apply`
+  will do (`in bay PCIe1 (Slot1)`); only bays the type lacks show as
+  "would create".
 - **Modules** are installed without the module type's components
   (`replicate_components` off): the ports keep the names the kernel gives
   them, and only move onto the module.

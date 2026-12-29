@@ -25,8 +25,11 @@ var (
 	cpuKey   = regexp.MustCompile(`(?i)^(?:cpu|proc(?:essor)?|socket)\s*(\d+)$`)
 	dimmKey  = regexp.MustCompile(`(?i)^p(?:roc)?\s*(\d+)[\s_-]*dimm[\s_-]*([a-z]*\d+)$`)
 	driveKey = regexp.MustCompile(`(?i)^(?:drive|disk|hdd|ssd)\s*(?:bay\s*)?(\d+)$`)
-	nodeRe   = regexp.MustCompile(`(?i)^\s*(?:node\s*)?([a-h]|[1-8])\s*$`)
-	nodeIn   = regexp.MustCompile(`(?i)\bnode\s*([a-h]|[1-8])\b`)
+	// the OCP / FlexibleLOM mezzanine: "OCP3", "OCP 3.0 Slot 10", "FlexLOM",
+	// "Embedded ALOM / Flexible LOM"; not "Embedded LOM" (onboard)
+	ocpKey = regexp.MustCompile(`(?i)\bocp|flex(?:ible)?\s*lom|\balom\b`)
+	nodeRe = regexp.MustCompile(`(?i)^\s*(?:node\s*)?([a-h]|[1-8])\s*$`)
+	nodeIn = regexp.MustCompile(`(?i)\bnode\s*([a-h]|[1-8])\b`)
 )
 
 // bayKey is a bay's identity by kind: "PCI-E Slot 1", "Slot1", "SLOT1" and
@@ -37,6 +40,9 @@ func bayKey(name string) string {
 	n := strings.TrimSpace(name)
 	if n == "" {
 		return ""
+	}
+	if ocpKey.MatchString(n) {
+		return "ocp"
 	}
 	for _, k := range []struct {
 		re   *regexp.Regexp
