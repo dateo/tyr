@@ -160,6 +160,19 @@ func gbOf(text string) int {
 	return int(math.Round(v))
 }
 
+// partVendor is a part's manufacturer: its own (or the one its model tells,
+// e.g. Samsung for MZ7KH960HAJR), else the system's - an OEM part such as
+// an HPE drive "MK000960GWXFH" reports none. "" when neither is known.
+func (s *syncer) partVendor(vendor, model string) string {
+	if v := Manufacturer(vendor, model); v != "" {
+		return v
+	}
+	if y := s.in.Snap.System; y != nil {
+		return Manufacturer(y.Vendor, "")
+	}
+	return ""
+}
+
 // parts lists the components written as modules (cached: estimate, items
 // and modules all need it).
 func (s *syncer) parts() []part {
@@ -190,7 +203,7 @@ func (s *syncer) parts() []part {
 				}
 			}
 			out = append(out, part{cat: "cpu", bay: fmt.Sprintf("CPU%d", i+1), profile: "CPU",
-				vendor: firstNonEmpty(Manufacturer(x.Vendor, name), "Unknown"), model: firstNonEmpty(cpuModel(name), "CPU"),
+				vendor: s.partVendor(x.Vendor, name), model: firstNonEmpty(cpuModel(name), "CPU"),
 				partNo: clean(k.PartNumber), serial: clean(k.Serial), desc: desc, attrs: a, failed: k.Status == model.StatusCrit})
 		}
 	}
@@ -204,7 +217,7 @@ func (s *syncer) parts() []part {
 			p := part{cat: "dimm", bay: dimmBay(d.Locator), partNo: clean(d.PartNumber), serial: clean(d.Serial),
 				failed: d.Status == model.StatusCrit}
 			p.model = firstNonEmpty(p.partNo, strings.TrimSpace(fmt.Sprintf("%dGB %s %s", size, d.Type, d.FormFactor)))
-			p.vendor = firstNonEmpty(Manufacturer(d.Manufacturer, p.model), "Unknown")
+			p.vendor = s.partVendor(d.Manufacturer, p.model)
 			if memClasses[class] { // the profile requires class and size
 				p.profile, p.attrs = "Memory", obj{"class": class, "size": size}
 				if d.SpeedMTs != nil && *d.SpeedMTs > 0 {
@@ -236,7 +249,7 @@ func (s *syncer) parts() []part {
 			mdl := firstNonEmpty(strings.TrimSpace(p.Model), strings.TrimSpace(p.Name), strings.TrimSpace("Power supply "+desc))
 			// No profile: "Power supply" requires the input current and
 			// voltage, which SMBIOS does not tell.
-			out = append(out, part{cat: "psu", bay: fmt.Sprintf("PSU%d", n), vendor: firstNonEmpty(Manufacturer(p.Manufacturer, mdl), "Unknown"),
+			out = append(out, part{cat: "psu", bay: fmt.Sprintf("PSU%d", n), vendor: s.partVendor(p.Manufacturer, mdl),
 				model: mdl, serial: clean(p.Serial), desc: desc, failed: snap.PSUStatus(p) == model.StatusCrit})
 		}
 	}
@@ -288,7 +301,7 @@ func (s *syncer) driveParts() []part {
 			}
 		}
 		mdl := firstNonEmpty(strings.TrimSpace(d.Model), "Disk")
-		ds = append(ds, drive{p: part{cat: "disk", profile: "Hard disk", vendor: firstNonEmpty(Manufacturer(d.Vendor, mdl), "Unknown"),
+		ds = append(ds, drive{p: part{cat: "disk", profile: "Hard disk", vendor: s.partVendor(d.Vendor, mdl),
 			model: mdl, serial: clean(d.Serial), attrs: a, failed: d.Status == model.StatusCrit,
 			desc: diskDesc(d, t, a["size"].(int), ctrlOf[key])}, slot: slot})
 	}
@@ -314,7 +327,7 @@ func (s *syncer) driveParts() []part {
 			mdl := firstNonEmpty(strings.TrimSpace(p.Model), "Disk")
 			f := driveFacts{controller: c.Model, health: p.State, firmware: p.Firmware, temp: p.TempCelsius,
 				hours: p.PowerOnHours, life: p.LifeLeftPercent, status: p.Status, predicted: p.FailurePredicted}
-			ds = append(ds, drive{p: part{cat: "raid_drive", profile: "Hard disk", vendor: firstNonEmpty(Manufacturer("", mdl), "Unknown"),
+			ds = append(ds, drive{p: part{cat: "raid_drive", profile: "Hard disk", vendor: s.partVendor("", mdl),
 				model: mdl, serial: clean(p.Serial), attrs: a, failed: p.Status == model.StatusCrit,
 				desc: f.desc(gb, t)}, slot: p.Slot})
 		}
@@ -470,7 +483,7 @@ func (s *syncer) cardParts() []part {
 			}
 			p := part{cat: "nic", bay: bay, profile: "Expansion card", key: k, serial: serial, partNo: partNo,
 				model: firstNonEmpty(strings.TrimSpace(ports[0].Model), "Network card"), attrs: obj{}}
-			p.vendor = firstNonEmpty(Manufacturer(ports[0].Vendor, p.model), "Unknown")
+			p.vendor = s.partVendor(ports[0].Vendor, p.model)
 			if width > 0 {
 				p.attrs["connector_type"] = fmt.Sprintf("PCIe x%d", width)
 			}
@@ -497,7 +510,7 @@ func (s *syncer) cardParts() []part {
 			}
 			mdl := firstNonEmpty(strings.TrimSpace(c.Model), "Storage controller")
 			out = append(out, part{cat: "raid_controller", bay: "Slot" + m[1], profile: "Expansion card", model: mdl,
-				vendor: firstNonEmpty(Manufacturer("", mdl), "Unknown"), serial: clean(c.Serial), attrs: obj{},
+				vendor: s.partVendor("", mdl), serial: clean(c.Serial), attrs: obj{},
 				key: strings.TrimSpace(fmt.Sprintf("controller %d %s", c.Index, c.Location)), failed: c.Status == model.StatusCrit})
 		}
 	}

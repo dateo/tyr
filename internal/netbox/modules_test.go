@@ -538,3 +538,54 @@ func TestSyncMultiNode(t *testing.T) {
 		t.Errorf("no note about the unknown position:\n%s", strings.Join(logs, "\n"))
 	}
 }
+
+// An HPE OEM drive reports no vendor, and its model ("MK000960GWXFH") is
+// HPE's own part number: its module type is HPE's, the system's
+// manufacturer. Tyr never makes a manufacturer "Unknown"; a system that
+// names none is refused, not written under "Unknown".
+func TestPartVendorFallsBackToSystem(t *testing.T) {
+	fake := seeded()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	cfg := Defaults()
+	cfg.URL, cfg.Token, cfg.Site, cfg.Role = srv.URL, "secret", "opsanio-pool", "Server"
+	snap := hpeBox()
+	snap.Storage.Disks[1].Model, snap.Storage.Disks[1].Vendor = "MK000960GWXFH", "ATA"
+	snap.Memory.DIMMs[0].Manufacturer = ""
+	snap.Inventory = model.BuildInventory(snap)
+	if _, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: snap}, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range fake.all("dcim/manufacturers") {
+		if strings.EqualFold(str(m["name"]), "unknown") {
+			t.Errorf("manufacturer %v made", m)
+		}
+	}
+	found := false
+	for _, mt := range fake.all("dcim/module-types") {
+		if mt["model"] == "MK000960GWXFH" {
+			found = true
+			if id(mt["manufacturer"]) != 6 {
+				t.Errorf("OEM drive type under manufacturer %v, want HPE (6)", mt["manufacturer"])
+			}
+		}
+	}
+	if !found {
+		t.Error("no module type for the OEM drive")
+	}
+
+	empty := newFake("4.7.0")
+	srv2 := httptest.NewServer(empty)
+	defer srv2.Close()
+	cfg.URL = srv2.URL
+	nameless := hpeBox()
+	nameless.System.Vendor = ""
+	if _, err := Sync(context.Background(), cfg, Tags{}, Input{Snap: nameless}, false, nil); err == nil {
+		t.Error("a system without manufacturer was written")
+	}
+	for _, m := range empty.all("dcim/manufacturers") {
+		if strings.EqualFold(str(m["name"]), "unknown") {
+			t.Errorf("manufacturer %v made", m)
+		}
+	}
+}

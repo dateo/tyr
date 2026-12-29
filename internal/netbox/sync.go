@@ -405,7 +405,7 @@ func (s *syncer) deviceByMAC(macs []string) (obj, error) {
 }
 
 func (s *syncer) createDevice(name, serial string, y *model.System) error {
-	vendor := firstNonEmpty(Manufacturer(y.Vendor, ""), "Unknown")
+	vendor := Manufacturer(y.Vendor, "")
 	product := firstNonEmpty(strings.TrimSpace(y.Product), "Unknown")
 	mid, err := s.manufacturer(vendor)
 	if err != nil {
@@ -534,6 +534,9 @@ func (s *syncer) getOrCreate(path string, find map[string][]string, create obj) 
 // manufacturer finds a manufacturer by slug or by name (any case) before
 // it creates one, so "Supermicro" and "SUPERMICRO" stay one entry.
 func (s *syncer) manufacturer(name string) (int, error) {
+	if name = strings.TrimSpace(name); name == "" || strings.EqualFold(name, "unknown") {
+		return 0, fmt.Errorf("manufacturer unknown: Tyr makes no manufacturer \"Unknown\"")
+	}
 	if v, ok := s.manuf[strings.ToLower(name)]; ok {
 		return v, nil
 	}
