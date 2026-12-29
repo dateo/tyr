@@ -48,3 +48,55 @@ func TestBuildInventoryBMC(t *testing.T) {
 		t.Errorf("devices %+v", d)
 	}
 }
+
+// A storage system's volume is never a failed part of this server, however
+// bad its session; a critical local disk is.
+func TestFailedLeavesOutVolumes(t *testing.T) {
+	s := &Snapshot{Storage: &Storage{Disks: []Disk{
+		{Name: "sda", Path: "/dev/sda", Status: StatusCrit},
+		{Name: "sdh", Path: "/dev/sdh", Status: StatusCrit, Remote: &RemoteDisk{Transport: "iscsi", State: "FAILED"}},
+	}}}
+	var failed []string
+	for _, c := range BuildInventory(s) {
+		if c.Failed() {
+			failed = append(failed, c.Location)
+		}
+	}
+	if len(failed) != 1 || failed[0] != "/dev/sda" {
+		t.Errorf("failed = %v, want [/dev/sda]", failed)
+	}
+}
+
+// A critical power supply is critical in the inventory, whether SMBIOS
+// says so ("Present, Critical") or only the Power section does.
+func TestPSUStatus(t *testing.T) {
+	s := &Snapshot{
+		System: &System{PSUs: []PSUFRU{
+			{Location: "Power Supply 1", Serial: "5XLNV0HLLEPJPL", StatusText: "Present, OK", Present: true},
+			{Location: "Power Supply 2", Serial: "5XLNV0HLLEPJHM", StatusText: "Present, Critical", Present: true},
+			{Location: "Power Supply 3", StatusText: "Present, OK", Present: true},
+			{Location: "Power Supply 4", Present: false},
+		}},
+		Power: &Power{Supplies: []PowerSupply{
+			{Name: "Power Supply 1", Serial: "5XLNV0HLLEPJPL", Status: StatusOK},
+			{Name: "Power Supply 3", Status: StatusCrit},
+		}},
+	}
+	want := map[string]Status{"Power Supply 1": StatusOK, "Power Supply 2": StatusCrit, "Power Supply 3": StatusCrit, "Power Supply 4": StatusUnknown}
+	n := 0
+	for _, c := range BuildInventory(s) {
+		if c.Category != "psu" {
+			continue
+		}
+		n++
+		if c.Status != want[c.Location] {
+			t.Errorf("%s: %v, want %v", c.Location, c.Status, want[c.Location])
+		}
+		if c.Failed() != (want[c.Location] == StatusCrit) {
+			t.Errorf("%s: Failed() = %v", c.Location, c.Failed())
+		}
+	}
+	if n != 4 {
+		t.Errorf("%d PSUs in the inventory", n)
+	}
+}

@@ -18,6 +18,13 @@ type Component struct {
 	Status     Status `json:"status"`
 }
 
+// Failed reports a part of the machine that has failed: critical, and not a
+// storage system's volume (iSCSI, NVMe-oF, FC). A volume's state is the
+// storage system's or the network's, not this server's hardware.
+func (c Component) Failed() bool {
+	return c.Status == StatusCrit && c.Category != "volume"
+}
+
 // InventoryCategories in display order.
 var InventoryCategories = []string{"system", "chassis", "board", "bmc", "cpu", "dimm", "disk", "volume", "raid_controller",
 	"raid_drive", "nic", "transceiver", "gpu", "npu", "device", "psu", "fru"}
@@ -70,12 +77,8 @@ func BuildInventory(s *Snapshot) []Component {
 			if p.MaxWatts != nil {
 				d = fmt.Sprintf("%.0f W", *p.MaxWatts)
 			}
-			st := StatusOK
-			if !p.Present {
-				st = StatusUnknown
-			}
 			add(Component{Category: "psu", Location: p.Location, Vendor: p.Manufacturer, Model: firstOf(p.Model, p.Name), Serial: p.Serial,
-				Firmware: p.Revision, Detail: strings.TrimSpace(d + " " + p.StatusText), Status: st})
+				Firmware: p.Revision, Detail: strings.TrimSpace(d + " " + p.StatusText), Status: s.PSUStatus(p)})
 		}
 		for _, f := range x.FRUs {
 			add(Component{Category: "fru", Location: f.Name, Vendor: f.Manufacturer, Model: f.Product, PartNumber: f.PartNumber, Serial: f.Serial})
@@ -157,7 +160,7 @@ func BuildInventory(s *Snapshot) []Component {
 				continue
 			}
 			add(Component{Category: "nic", Location: n.Name + " " + strings.TrimPrefix(n.PCIAddress, "0000:"), Vendor: n.Vendor, Model: n.Model,
-				PartNumber: n.PartNumber, Serial: n.Serial, Firmware: n.Firmware, Detail: "MAC " + n.MAC, Status: n.Status})
+				PartNumber: n.PartNumber, Serial: n.Serial, Firmware: n.Firmware, Detail: "MAC " + n.HardwareMAC(), Status: n.Status})
 			if m := n.Module; m != nil {
 				add(Component{Category: "transceiver", Location: n.Name, Vendor: m.Vendor, Model: firstOf(m.Type, m.Identifier),
 					PartNumber: m.PartNumber, Serial: m.Serial, Detail: m.Wavelength, Status: m.Status})
@@ -184,6 +187,62 @@ func BuildInventory(s *Snapshot) []Component {
 		fillFirmware(out, x.Firmware)
 	}
 	return out
+}
+
+// PSUStatus is a power supply's health: its SMBIOS status ("Present,
+// Critical") and that of the same supply in the Power section (the BMC's
+// or SMBIOS's verdict), matched by serial, else by its number. The worse
+// one wins; a present supply nobody rates is OK, an absent one unknown.
+func (s *Snapshot) PSUStatus(p PSUFRU) Status {
+	if !p.Present {
+		return StatusUnknown
+	}
+	st := p.Health()
+	if st == StatusUnknown {
+		st = StatusOK
+	}
+	if s.Power == nil {
+		return st
+	}
+	var match *PowerSupply
+	if k := serialKey(p.Serial); k != "" {
+		for i, x := range s.Power.Supplies {
+			if serialKey(x.Serial) == k {
+				match = &s.Power.Supplies[i]
+			}
+		}
+	}
+	if match == nil {
+		if n := trailingNumber(p.Label()); n != "" {
+			for i, x := range s.Power.Supplies {
+				if serialKey(x.Serial) == "" || serialKey(p.Serial) == "" {
+					if trailingNumber(firstOf(x.Bay, x.Name)) == n {
+						match = &s.Power.Supplies[i]
+					}
+				}
+			}
+		}
+	}
+	if match != nil && match.Status != StatusUnknown {
+		st = Worst(st, match.Status)
+	}
+	return st
+}
+
+// trailingNumber is the last run of digits in s ("Power Supply 2" → "2").
+func trailingNumber(s string) string {
+	end := len(s)
+	for end > 0 && (s[end-1] < '0' || s[end-1] > '9') {
+		end--
+	}
+	start := end
+	for start > 0 && s[start-1] >= '0' && s[start-1] <= '9' {
+		start--
+	}
+	if n := strings.TrimLeft(s[start:end], "0"); n != "" || start == end {
+		return n
+	}
+	return "0"
 }
 
 func serialKey(s string) string { return strings.ToUpper(strings.TrimSpace(s)) }

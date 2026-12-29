@@ -22,6 +22,7 @@ const (
 	ethtoolGModuleInfo    = 0x42
 	ethtoolGModuleEEPROM  = 0x43
 	ethtoolGLinkSettings  = 0x4c
+	ethtoolGPermAddr      = 0x20
 	ethSSStats            = 1
 	ethGStringLen         = 32
 	linkModeMaxNWords     = 127
@@ -71,6 +72,25 @@ func cmdBuf(cmd uint32, n int) []byte {
 	b := make([]byte, n)
 	le.PutUint32(b, cmd)
 	return b
+}
+
+// PermAddr reads the port's permanent (burnt-in) address, as ethtool -P.
+func (e *Ethtool) PermAddr(name string) (string, error) {
+	const max = 32
+	b := cmdBuf(ethtoolGPermAddr, 8+max)
+	le.PutUint32(b[4:], max)
+	if err := e.ioctl(name, b); err != nil {
+		return "", err
+	}
+	n := int(le.Uint32(b[4:]))
+	if n == 0 || n > max {
+		return "", fmt.Errorf("%s: no permanent address", name)
+	}
+	parts := make([]string, n)
+	for i, c := range b[8 : 8+n] {
+		parts[i] = fmt.Sprintf("%02x", c)
+	}
+	return strings.Join(parts, ":"), nil
 }
 
 // LinkInfo reads the port, autonegotiation and the fastest advertised (else

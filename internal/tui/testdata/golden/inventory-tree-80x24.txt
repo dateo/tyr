@@ -1,6 +1,6 @@
  TYR  srv-degraded-01                              fixture  now  26/27   ✖ CRIT
 1✖53 2✖8 3✖9 4✖13 5✖2 6✖9 7✖6 8✖5 9  0 Inventory                          ? help
- ✖ CRIT  48 components · 15 with problems · serials visible        v List · Tree
+ ✖ CRIT  48 components · 16 with problems · serials visible        v List · Tree
 
    Component                                                  Serial
 ▌  ▾ ✖ srv-degraded-01  Supermicro SYS-120U-TNR               S412345X3A01234  ┃

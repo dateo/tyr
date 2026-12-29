@@ -59,10 +59,16 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("%s %s: HTTP %d %s", e.Method, e.Path, e.Code, b)
 }
 
+// madeUpID is the id of an object a dry run would make: negative, and
+// never handed out twice.
+func (c *Client) madeUpID() int {
+	c.fakeID--
+	return c.fakeID
+}
+
 func (c *Client) do(ctx context.Context, method, path string, q url.Values, body any) (obj, error) {
 	if c.DryRun && method != http.MethodGet {
-		c.fakeID--
-		return obj{"id": float64(c.fakeID)}, nil
+		return obj{"id": float64(c.madeUpID())}, nil
 	}
 	u := c.base + path
 	if len(q) > 0 {
@@ -113,7 +119,27 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 
 // Get reads one object or a list page.
 func (c *Client) Get(ctx context.Context, path string, q url.Values) (obj, error) {
+	if c.DryRun && refersToFake(q) {
+		// An object this dry run would make has a negative id that NetBox does
+		// not know (it answers 400): nothing can refer to it yet.
+		return obj{"count": float64(0), "next": nil, "results": []any{}}, nil
+	}
 	return c.do(ctx, http.MethodGet, path, q, nil)
+}
+
+// refersToFake reports whether a query filters on an id a dry run made up.
+func refersToFake(q url.Values) bool {
+	for k, vs := range q {
+		if k != "id" && !strings.HasSuffix(k, "_id") {
+			continue
+		}
+		for _, v := range vs {
+			if n, err := strconv.Atoi(v); err == nil && n < 0 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // List reads all results of a list endpoint.

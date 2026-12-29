@@ -341,6 +341,7 @@ fresh, and the storage stress test reads it every 30 s.
 | `io_errors` | ▲ | SCSI command errors that are new since Tyr started and not caused by its own SMART queries |
 | `remote_io_errors` | ✖ | kernel I/O errors on an iSCSI / FC volume: the path to the storage system failed |
 | `iscsi_session`, `fc_port`, `nvmeof_state` | ✖ | the iSCSI session is not `LOGGED_IN`, the FC remote port not `Online`, the NVMe-oF controller not `live` |
+| `iscsi_idle` | ● | a Longhorn volume's session is `FREE` and its disk has no I/O errors: not in use, Longhorn's business, no fault of the server |
 | `iscsi_conn_errors`, `nvmeof_conn_errors` | ▲ | a live session lost its connection since boot (with the decoded error and how often it came back) |
 | `iscsi_recovery_timeout` | ✖ (▲ gone a day) | the path stayed down past the recovery timeout: the kernel failed the I/O |
 | `iscsi_digest` | ✖ | digest errors: data changed between the target and this host |

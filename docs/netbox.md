@@ -27,10 +27,10 @@ line (`tyr netbox`), after `tyr accept`, and by itself from the Tyr ISO.
 | NetBox | From Tyr | When |
 |---|---|---|
 | Device | found by its serial number - the system's, else the board's or the chassis', else the SMBIOS UUID unless it is a firmware default - and, for machines without any (a Protectli, a whitebox), by the MAC addresses of its ports; by host name only when it is not a shared one like the ISO's `tyr-live`. Created when missing, with manufacturer, device type (see below), site, role (created if missing), optional tenant and status; a new device without a serial is named after its model and a MAC (`FW4C-218527`). A device made by hand under the same name without a serial number is taken over, not duplicated, and given the serial | always |
-| Interfaces | every physical port: name, type from the speed and the port (`10gbase-x-sfpp`, `25gbase-x-sfp28` …; an SFP cage is told by its supported link modes, also with no module in it), description, speed; the MAC address (NetBox 4.2+: a MAC address object, the interface's primary MAC). A network card's ports are put on its module, labelled `<bay>-port<N>` (`Slot1-port1`); onboard ports stay on the device. USB network adapters, such as the iLO's virtual NIC, are no ports of the server and are left out | `interfaces` |
+| Interfaces | every physical port: name, type from the speed and the port (`10gbase-x-sfpp`, `25gbase-x-sfp28` …; an SFP cage is told by its supported link modes, also with no module in it; with the link down the speed comes from the advertised or supported link modes, else from the transceiver (`25G Base-SR`, `QSFP28`), else from a sibling port on the same card - same PCI device, same model; only a port with none of these is `other`), description, speed; the MAC address (NetBox 4.2+: a MAC address object, the interface's primary MAC) - the port's permanent one (`ethtool -P`, a bond member's `perm_hwaddr`), not the address a bond lends its members; the same goes for finding the device by MAC. A network card's ports are put on its module, labelled `<bay>-port<N>` (`Slot1-port1`); onboard ports stay on the device. USB network adapters, such as the iLO's virtual NIC, are no ports of the server and are left out | `interfaces` |
 | VPN interfaces | WireGuard, OpenVPN, Tailscale … as interfaces of type `virtual` (description: the VPN type, MTU), their addresses as IP addresses assigned to them | `interfaces` |
 | BMC interface and IP | an interface for the management controller, `iLO` (HPE), `iDRAC` (Dell) or `BMC`; one of these from the device type is used, `bmc`, `IPMI` or `XCC` is renamed. With its MAC; its IP address, assigned to that interface and set as the device's out-of-band IP | `interfaces` |
-| Modules | processors, memory, drives, network cards and RAID controllers or HBAs in a slot, and power supplies, each in a module bay of the device (made when the device type has none of that name: `CPU1`, `P1-DIMM3`, `Drive1`, `Slot1`, `PSU1`). The module type (found by manufacturer and model, else made) carries NetBox's module type profile and its attributes: `CPU` (architecture, speed in GHz, cores), `Memory` (class, size in GB, data rate, ECC), `Hard disk` (type HD/SSD/NVME, size in GB, RPM), `Expansion card` (connector type, e.g. `PCIe x8`); power supplies have no profile, as `Power supply` requires the input current and voltage, which SMBIOS does not tell. The module has the serial number and status `failed` when the part is critical. NetBox 4.3 and later | `modules` |
+| Modules | processors, memory, drives, network cards and RAID controllers or HBAs in a slot, and power supplies, each in a module bay of the device (made when the device type has none of that name: `CPU1`, `P1-DIMM3`, `Drive1`, `Slot1`, `PSU1`). The module type (found by manufacturer and model, else made; the manufacturer is the part's own, or the one its model tells, else the system's - an HPE OEM drive such as `MK000960GWXFH` names none; Tyr never makes a manufacturer `Unknown`, and refuses a system that names none) carries NetBox's module type profile and its attributes: `CPU` (architecture, speed in GHz, cores), `Memory` (class, size in GB, data rate, ECC), `Hard disk` (type HD/SSD/NVME, size in GB, RPM), `Expansion card` (connector type, e.g. `PCIe x8`); power supplies have no profile, as `Power supply` requires the input current and voltage, which SMBIOS does not tell. The module has the serial number and status `failed` when the part is critical; a power supply is critical when SMBIOS says so (`Present, Critical`: failed, or no AC input) or the BMC does for the same supply (matched by serial, else by number). NetBox 4.3 and later | `modules` |
 | Inventory items | one per component that is not a module: the mainboard, the BMC, embedded RAID controllers, onboard NICs, transceivers, GPUs, NPUs, BMC FRUs, cards from the BMC's device inventory (with `modules` off, also CPUs, DIMMs, disks, RAID controllers and their drives, NICs, transceivers, GPUs, NPUs, power supplies, BMC FRUs, cards from the BMC's device inventory (not USB disks or drives without a medium: sticks come and go). Name, label (slot, bay), manufacturer, part number, serial, a description (model, size, firmware); role per category (`CPU`, `Memory`, `Disk` …, created if missing); marked as discovered | `inventory` |
 | Status | `failed` when a component is critical or the acceptance test failed (the device and the inventory item); back to `active` when healthy again - only from `failed`, so `planned`, `staged` or `offline` stay | `mark_failed` |
 | Tags | the tags of the rules that match; a rule's tag comes off when it no longer matches. Tags without a rule (set by people or other tools) are never touched | rules in `tags.json` |
@@ -74,6 +74,16 @@ Inventory items are deprecated since NetBox 4.3.
   library's HPE DL360 Gen10 the network card goes into `PCI-E Slot 1` and the
   power supplies into `PSU Bay 1` and `PSU Bay 2`. Bays the type has none
   of (the DL360's processors, DIMMs and drives) are added to the device.
+  The OCP / FlexibleLOM mezzanine is one kind (`OCP3`, `FlexLOM`,
+  `Embedded ALOM / Flexible LOM`): a card goes there when its slot is
+  named so, or when the BMC's device inventory lists it at such a
+  location (`OCP 3.0 Slot 10`, by serial, else by the slot's number). A
+  numbered slot without that evidence, like the DL325 Gen10 Plus's
+  `Slot 10` when Tyr cannot read the BMC, stays a bay of its own.
+  A dry run for a device not in NetBox yet matches the bays NetBox will
+  make from the type's module bay templates, so it shows what `--apply`
+  will do (`in bay PCIe1 (Slot1)`); only bays the type lacks show as
+  "would create".
 - **Modules** are installed without the module type's components
   (`replicate_components` off): the ports keep the names the kernel gives
   them, and only move onto the module.
@@ -221,7 +231,7 @@ match; the TUI shows them under `f` and while editing a rule.
 | `status` | text | health now: `OK`, `WARN`, `CRIT` |
 | `critical`, `warnings` | number | findings now |
 | `findings` | text | codes of all findings, space-separated: `findings ~ "\bpending_sectors\b"` (codes: `A` in the TUI) |
-| `failed_parts` | number | components with critical status |
+| `failed_parts` | number | parts of the machine with critical status; iSCSI / FC / NVMe-oF volumes never count: their state is the storage system's or the network's |
 | `verdict`, `profile` | text | the acceptance test (`PASS` … / `burnin` …); empty without a test |
 
 ## Use

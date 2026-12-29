@@ -66,7 +66,7 @@ var FactDefs = []FactDef{
 	{"critical", kNum, "critical findings now"},
 	{"warnings", kNum, "warnings now"},
 	{"findings", kStr, "codes of all findings now, space-separated (findings ~ \"pending_sectors\")"},
-	{"failed_parts", kNum, "components with critical status"},
+	{"failed_parts", kNum, "parts with critical status (not iSCSI / FC / NVMe-oF volumes)"},
 	{"verdict", kStr, "acceptance test: PASS, REMARKS, FAIL, INCOMPLETE; empty without a test"},
 	{"profile", kStr, "acceptance profile: quick, burnin, extended; empty without a test"},
 }
@@ -242,7 +242,7 @@ func ComputeFacts(s *model.Snapshot, r *accept.Result) Facts {
 	f["findings"] = Str(strings.Join(codes, " "))
 	failed := 0
 	for _, c := range inventory(s) {
-		if c.Status == model.StatusCrit {
+		if c.Failed() {
 			failed++
 		}
 	}

@@ -591,6 +591,7 @@ func TestIdentify(t *testing.T) {
 				{Name: "wg0", Kind: "vpn"},
 				{Name: "usb0", Kind: "physical", MAC: "02:00:00:00:00:01"}, // locally administered
 				{Name: "docker0", Kind: "bridge", MAC: "a2:4e:cd:dd:bb:67"},
+				{Name: "ens10f1", Kind: "physical", MAC: "26:8c:0e:b7:7c:6a", PermMAC: "34:80:0d:5e:aa:11"}, // bond member: the bond's random address
 			}}}
 	}
 	for _, c := range []struct {
@@ -607,7 +608,7 @@ func TestIdentify(t *testing.T) {
 		if id.Serial != c.serial || id.Source != c.from {
 			t.Errorf("serial %q from %q, want %q from %q", id.Serial, id.Source, c.serial, c.from)
 		}
-		if strings.Join(id.MACs, ",") != "64:62:66:21:85:27,64:62:66:21:85:29" {
+		if strings.Join(id.MACs, ",") != "34:80:0D:5E:AA:11,64:62:66:21:85:27,64:62:66:21:85:29" {
 			t.Errorf("MACs %v", id.MACs)
 		}
 	}
