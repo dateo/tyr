@@ -29,8 +29,9 @@ type System struct {
 	ChassisType   string   `json:"chassis_type,omitempty"`
 	ChassisSerial string   `json:"chassis_serial,omitempty"`
 	ChassisAsset  string   `json:"chassis_asset_tag,omitempty"`
-	PSUs          []PSUFRU `json:"psus"` // SMBIOS type 39 inventory
-	FRUs          []FRU    `json:"frus"` // BMC FRU devices
+	NodePosition  string   `json:"node_position,omitempty"` // SMBIOS board "Location In Chassis": a multi-node system's node
+	PSUs          []PSUFRU `json:"psus"`                    // SMBIOS type 39 inventory
+	FRUs          []FRU    `json:"frus"`                    // BMC FRU devices
 	// From the BMC over Redfish: the device inventory (cards, controllers,
 	// batteries with part and serial numbers) and every firmware it lists.
 	Devices  []Device       `json:"devices,omitempty"`

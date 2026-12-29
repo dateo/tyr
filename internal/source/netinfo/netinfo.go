@@ -241,9 +241,21 @@ type LinkInfo struct {
 	Port         string
 	Autoneg      string
 	Duplex       string
+	// Pluggable: an SFP/QSFP cage - the port is fibre or direct attach, or
+	// it supports a pluggable link mode (1000baseX, 10000baseSR/LR/CR …),
+	// also with no module inserted.
+	Pluggable bool
 }
 
 var linkMode = regexp.MustCompile(`(\d+)base`)
+
+// pluggableMode matches the link modes of SFP/QSFP cages.
+var pluggableMode = regexp.MustCompile(`\d+base(X|SFI|LRM|[CSLE]R\d*|[CSLE]R\d*_[A-Z0-9]+)/`)
+
+// PluggablePort reports whether ethtool's port names a cage.
+func PluggablePort(port string) bool {
+	return port == "FIBRE" || port == "Direct Attach Copper"
+}
 
 // ParseLinkInfo parses `ethtool <if>`. The maximum speed is taken from the
 // advertised modes when available, otherwise from the supported modes.
@@ -272,6 +284,9 @@ func ParseLinkInfo(data []byte) LinkInfo {
 				section = ""
 			}
 		}
+		if section == "Supported link modes" && pluggableMode.MatchString(t) {
+			li.Pluggable = true
+		}
 		if section != "" {
 			for _, m := range linkMode.FindAllStringSubmatch(t, -1) {
 				if s, err := strconv.Atoi(m[1]); err == nil && s > maxOf[section] {
@@ -285,6 +300,7 @@ func ParseLinkInfo(data []byte) LinkInfo {
 	} else if v := maxOf["Supported link modes"]; v > 0 {
 		li.MaxSpeedMbps = &v
 	}
+	li.Pluggable = li.Pluggable || PluggablePort(li.Port)
 	return li
 }
 

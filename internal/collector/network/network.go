@@ -56,6 +56,7 @@ func (c *Collector) Collect(ctx context.Context, env *collector.Env, prevSec mod
 	}
 	addrs := c.addresses(ctx, env, h)
 	vlans := netinfo.VLANIDs(f)
+	slots := pci.Slots(f)
 	lldp := c.lldp(ctx, env, h)
 	hwmon := sysfs.ReadHwmon(f)
 	_, haveEthtool := env.Exec.LookPath("ethtool")
@@ -127,6 +128,10 @@ func (c *Collector) Collect(ctx context.Context, env *collector.Env, prevSec mod
 		if x.DevicePath != "" {
 			if d, ok := pci.Read(f, x.DevicePath); ok {
 				n.PCIAddress = d.Address
+				n.PCISlot = slots[pci.SlotKey(d.Address)]
+				if d.MaxLinkWidth != nil {
+					n.PCIeWidth = *d.MaxLinkWidth
+				}
 				n.Vendor, n.Model = pci.Names(f, d.Vendor, d.Device)
 				n.NUMANode = d.NUMANode
 				n.Serial, n.PartNumber = vpdIDs(f, d)
@@ -255,13 +260,13 @@ func (c *Collector) ethtool(ctx context.Context, env *collector.Env, n *model.NI
 	linked := false
 	if et != nil {
 		if li, err := et.LinkInfo(n.Name); err == nil {
-			n.MaxSpeedMbps, n.PortType, n.Autoneg, linked = li.MaxSpeedMbps, li.Port, li.Autoneg, true
+			n.MaxSpeedMbps, n.PortType, n.Autoneg, n.Pluggable, linked = li.MaxSpeedMbps, li.Port, li.Autoneg, li.Pluggable, true
 		}
 	}
 	if !linked && have {
 		if b, err := env.Exec.Run(ctx, "ethtool", n.Name); err == nil || len(b) > 0 {
 			li := netinfo.ParseLinkInfo(b)
-			n.MaxSpeedMbps, n.PortType, n.Autoneg = li.MaxSpeedMbps, li.Port, li.Autoneg
+			n.MaxSpeedMbps, n.PortType, n.Autoneg, n.Pluggable = li.MaxSpeedMbps, li.Port, li.Autoneg, li.Pluggable
 		}
 	}
 	// driver statistics: the error counters

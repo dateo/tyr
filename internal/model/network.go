@@ -24,6 +24,9 @@ type NIC struct {
 	Kind           string            `json:"kind"` // physical, wireless, bond, bridge, vlan, virtual
 	MAC            string            `json:"mac,omitempty"`
 	PCIAddress     string            `json:"pci_address,omitempty"`
+	PCISlot        string            `json:"pci_slot,omitempty"`   // the physical slot's name (/sys/bus/pci/slots), "" onboard or unknown
+	PCIeWidth      int               `json:"pcie_width,omitempty"` // the card's PCIe lanes (max link width)
+	Pluggable      bool              `json:"pluggable,omitempty"`  // an SFP/QSFP cage: fibre, DAC or SR/LR/CR link modes
 	Vendor         string            `json:"vendor,omitempty"`
 	Model          string            `json:"model,omitempty"`
 	Driver         string            `json:"driver,omitempty"`

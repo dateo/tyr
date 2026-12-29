@@ -51,10 +51,14 @@ func runNetBox(args []string, stdout, stderr io.Writer) int {
 	test := fs.Bool("test", false, "check the URL and token, write nothing (--dry-run also looks the device up)")
 	from := fs.String("from", "", "write a saved snapshot (JSON) or an acceptance results directory instead of collecting now")
 	validate := fs.Bool("validate", false, "check the two files (settings complete, rules valid) and exit")
+	nodeBay := fs.String("node-bay", "", `a multi-node system's node: its device bay in the chassis ("Node A"), when SMBIOS does not tell`)
 	if err := fs.Parse(args); err != nil {
 		return 3
 	}
 	cfg, tags, err := files.load()
+	if *nodeBay != "" {
+		cfg.NodeBay = *nodeBay
+	}
 	if err == nil && *validate {
 		err = cfg.Validate()
 	}

@@ -151,6 +151,7 @@ func (c *Collector) identity(ctx context.Context, env *collector.Env, out *model
 		}
 		if r := tables.ByType(2); len(r) > 0 {
 			out.BoardVendor, out.BoardProduct, out.BoardSerial = r[0].Get("Manufacturer"), r[0].Get("Product Name"), r[0].Get("Serial Number")
+			out.NodePosition = r[0].Get("Location In Chassis")
 			if out.AssetTag == "" {
 				out.AssetTag = r[0].Get("Asset Tag")
 			}
