@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/dateo/tyr/internal/accept"
@@ -555,9 +556,14 @@ func (s *syncer) manufacturer(name string) (int, error) {
 
 // --- interfaces --------------------------------------------------------------
 
-// ifType maps a port to a NetBox interface type.
+// ifType maps a port to a NetBox interface type: by its speed (the link's,
+// else the fastest advertised or supported link mode, else what its
+// transceiver is made for) and whether it is a cage for a pluggable.
 func ifType(n model.NIC) string {
 	sp := nicSpeed(n)
+	if sp == 0 && n.Module != nil {
+		sp = transceiverSpeed(n.Module.Type + " " + n.Module.Identifier)
+	}
 	fibre := n.Pluggable || strings.Contains(strings.ToLower(n.PortType), "fibre") || strings.Contains(strings.ToLower(n.PortType), "direct attach") || n.Module != nil
 	switch {
 	case sp >= 400000:
@@ -590,6 +596,68 @@ func ifType(n model.NIC) string {
 	return "other"
 }
 
+var transceiverRate = regexp.MustCompile(`(?i)\b(400|200|100|50|40|25|10|1)\s*G(?:BASE|b|bE)?\b`)
+
+// transceiverSpeed reads the speed from a transceiver's type ("10G
+// Base-SR", "25GBASE-CR") or identifier ("QSFP28" is 100G); 0 unknown.
+func transceiverSpeed(s string) int {
+	if m := transceiverRate.FindStringSubmatch(s); m != nil {
+		v, _ := strconv.Atoi(m[1])
+		return v * 1000
+	}
+	switch u := strings.ToUpper(s); {
+	case strings.Contains(u, "1000BASE"):
+		return 1000
+	case strings.Contains(u, "QSFP-DD"), strings.Contains(u, "QSFPDD"):
+		return 400000
+	case strings.Contains(u, "QSFP56"):
+		return 200000
+	case strings.Contains(u, "QSFP28"):
+		return 100000
+	case strings.Contains(u, "SFP56"):
+		return 50000
+	case strings.Contains(u, "QSFP+"):
+		return 40000
+	case strings.Contains(u, "SFP28"):
+		return 25000
+	case strings.Contains(u, "SFP+"):
+		return 10000
+	}
+	return 0
+}
+
+// ifTypes types every port. A port that tells nothing (link down, no
+// link modes, no transceiver) takes the type of a sibling port: the same
+// PCI device (bus:device, another function) and the same model, which
+// is the same card. The first typed sibling in the list wins.
+func ifTypes(nics []model.NIC) map[string]string {
+	out := map[string]string{}
+	for _, n := range nics {
+		out[n.Name] = ifType(n)
+	}
+	for _, n := range nics {
+		if out[n.Name] != "other" || n.PCIAddress == "" {
+			continue
+		}
+		for _, o := range nics {
+			if o.Name != n.Name && out[o.Name] != "other" && pciDevice(o.PCIAddress) == pciDevice(n.PCIAddress) &&
+				o.Vendor == n.Vendor && o.Model == n.Model {
+				out[n.Name] = out[o.Name]
+				break
+			}
+		}
+	}
+	return out
+}
+
+// pciDevice is a PCI address without its function: 0000:c6:00.1 → 0000:c6:00.
+func pciDevice(addr string) string {
+	if i := strings.LastIndexByte(addr, '.'); i > 0 {
+		return addr[:i]
+	}
+	return addr
+}
+
 func (s *syncer) interfaces() error {
 	nw := s.in.Snap.Network
 	if nw == nil {
@@ -608,6 +676,7 @@ func (s *syncer) interfaces() error {
 		s.ifaces[str(e["name"])] = e
 	}
 	n := 0
+	types := ifTypes(nw.Interfaces)
 	for _, x := range nw.Interfaces {
 		if x.Kind == "vpn" {
 			s.vpnInterface(byName[x.Name], x)
@@ -621,7 +690,7 @@ func (s *syncer) interfaces() error {
 		if sp := nicSpeed(x); sp > 0 && x.SpeedMbps != nil && *x.SpeedMbps > 0 {
 			body["speed"] = *x.SpeedMbps * 1000 // kbit/s
 		}
-		info := []string{ifType(x)}
+		info := []string{types[x.Name]}
 		mac := x.HardwareMAC() // a bond member's own, not the bond's
 		if mac != "" {
 			info = append(info, "MAC "+strings.ToUpper(mac))
@@ -632,7 +701,7 @@ func (s *syncer) interfaces() error {
 		if desc != "" {
 			info = append(info, desc)
 		}
-		iid, err := s.upsertInterface(byName[x.Name], x.Name, ifType(x), false, body, strings.Join(info, ", "))
+		iid, err := s.upsertInterface(byName[x.Name], x.Name, types[x.Name], false, body, strings.Join(info, ", "))
 		if err != nil {
 			s.problem("interface %s: %v", x.Name, err)
 			continue
