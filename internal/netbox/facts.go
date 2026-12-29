@@ -101,7 +101,7 @@ func ComputeFacts(s *model.Snapshot, r *accept.Result) Facts {
 	f["virtual"] = Bool(s.Virtualization != "" && s.Virtualization != "none")
 	if y := s.System; y != nil {
 		f["vendor"] = Str(y.Vendor)
-		f["model"] = Str(y.Product)
+		f["model"] = Str(Product(Manufacturer(y.Vendor, ""), y.Product))
 		f["serial"] = Str(y.Serial)
 		f["bios"] = Str(strings.TrimSpace(y.BIOSVendor + " " + y.BIOSVersion))
 		f["os"], f["os_id"], f["os_version"], f["kernel"] = Str(y.OS), Str(y.OSID), Str(y.OSVersion), Str(y.Kernel)

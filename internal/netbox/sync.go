@@ -320,7 +320,7 @@ func (s *syncer) device() error {
 		case s.cfg.Name == "serial" && serial != "", name == "" && serial != "":
 			name = serial
 		case name == "" && len(ident.MACs) > 0: // "FW4C-218527": the model and the end of a MAC
-			name = firstNonEmpty(strings.TrimSpace(y.Product), "device") + "-" + strings.ReplaceAll(ident.MACs[0], ":", "")[6:]
+			name = firstNonEmpty(Product(Manufacturer(y.Vendor, ""), y.Product), "device") + "-" + strings.ReplaceAll(ident.MACs[0], ":", "")[6:]
 		}
 		if name == "" {
 			return fmt.Errorf("no serial number, no MAC address and no host name of its own (%q): cannot tell this machine apart in NetBox", s.in.Snap.Hostname)
@@ -411,7 +411,7 @@ func (s *syncer) deviceByMAC(macs []string) (obj, error) {
 
 func (s *syncer) createDevice(name, serial string, y *model.System) error {
 	vendor := Manufacturer(y.Vendor, "")
-	product := firstNonEmpty(strings.TrimSpace(y.Product), "Unknown")
+	product := firstNonEmpty(Product(vendor, y.Product), "Unknown")
 	mid, err := s.manufacturer(vendor)
 	if err != nil {
 		return err
@@ -477,15 +477,18 @@ func firstNonEmpty(ss ...string) string {
 }
 
 // deviceType finds the chassis' device type by manufacturer and model, then
-// by its slug and part number (the SMBIOS SKU), as the devicetype-library
-// names them. Not found, it is made only with create_device_types - a
+// by part number (the SMBIOS SKU, then the model number itself) and by slug,
+// as the devicetype-library names them. Not found, it is made only with create_device_types - a
 // minimal type without module bays and ports; the library's brings them.
 func (s *syncer) deviceType(mid int, vendor, product, sku string) (int, error) {
 	m := fmt.Sprint(mid)
-	finds := []map[string][]string{q("model", product, "manufacturer_id", m), q("slug", slugify(vendor+"-"+product))}
+	// the library names some types for marketing ("A+ Server 2124BT-HNTR")
+	// and keeps the model number as the part number
+	finds := []map[string][]string{q("model", product, "manufacturer_id", m)}
 	if sku != "" {
 		finds = append(finds, q("part_number", sku, "manufacturer_id", m))
 	}
+	finds = append(finds, q("part_number", product, "manufacturer_id", m), q("slug", slugify(vendor+"-"+product)))
 	for _, f := range finds {
 		o, err := s.c.First(s.ctx, "/api/dcim/device-types/", f)
 		if err != nil {
@@ -496,9 +499,7 @@ func (s *syncer) deviceType(mid int, vendor, product, sku string) (int, error) {
 		}
 	}
 	if !s.cfg.CreateDeviceTypes {
-		return 0, fmt.Errorf("device type %s %s (part number %s) is not in NetBox: import device-types/%s/<model>.yaml from the devicetype-library "+
-			"(https://github.com/netbox-community/devicetype-library) with its module bays, or set \"create_device_types\": true",
-			vendor, product, firstNonEmpty(sku, "-"), vendor)
+		return 0, s.missingType(vendor, product, sku)
 	}
 	body := obj{"manufacturer": mid, "model": product, "slug": slugify(vendor + "-" + product)}
 	if sku != "" {
@@ -1817,6 +1818,27 @@ func JournalEntry(in Input) (kind, text string) {
 	}
 	kind = map[model.Status]string{model.StatusOK: "success", model.StatusWarn: "warning", model.StatusCrit: "danger"}[worst]
 	return firstNonEmpty(kind, "info"), b.String()
+}
+
+// missingType says which device type to import, and for a node of a
+// multi-node system also the chassis type it goes into.
+func (s *syncer) missingType(vendor, product, sku string) error {
+	file := fmt.Sprintf("device-types/%s/%s.yaml", vendor, product)
+	var y *model.System
+	if s.in.Snap != nil {
+		y = s.in.Snap.System
+	}
+	if y == nil || (clean(y.ChassisSerial) == "" && clean(y.NodePosition) == "") {
+		return fmt.Errorf("device type %s %s (part number %s) is not in NetBox: import %s from the devicetype-library "+
+			"(https://github.com/netbox-community/devicetype-library) with its module bays, or set \"create_device_types\": true",
+			vendor, product, firstNonEmpty(sku, "-"), file)
+	}
+	_, what := chassisFinds(s.cfg.ChassisType, s.chassisPart(), product, slugify(vendor+"-"+product))
+	chassis := "the chassis type (subdevice_role parent, a device bay per node, its power supply bays) with " + what
+	return fmt.Errorf("device type %s %s (part number %s), a node of a multi-node system (%s), is not in NetBox: "+
+		"import or write %s (the node, subdevice_role child, u_height 0, with its module bays) and %s; "+
+		"see https://github.com/netbox-community/devicetype-library",
+		vendor, product, firstNonEmpty(sku, "-"), firstNonEmpty(clean(y.NodePosition), "chassis "+clean(y.ChassisSerial)), file, chassis)
 }
 
 // platform sets the device's platform from the template: the operating

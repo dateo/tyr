@@ -66,11 +66,21 @@ Inventory items are deprecated since NetBox 4.3.
 - **Device types come from the
   [devicetype-library](https://github.com/netbox-community/devicetype-library).**
   Tyr finds a device's type by manufacturer and model (the SMBIOS product
-  name, `ProLiant DL380 Gen10`), by its slug (`hpe-proliant-dl380-gen10`) or
-  by its part number (the SMBIOS SKU, `868703-B21`). When none matches, Tyr
-  does not create the device and says which type to import. With
+  name, `ProLiant DL380 Gen10`), by its part number (the SMBIOS SKU,
+  `868703-B21`, then the model number itself: the library names some types
+  for marketing, `A+ Server 2124BT-HNTR`, with part number
+  `AS-2124BT-HNTR`) or by its slug (`hpe-proliant-dl380-gen10`).
+  Supermicro's SMBIOS writes A+ models with a space, `AS -2115GT-HNTR`;
+  Tyr uses `AS-2115GT-HNTR`. When none matches, Tyr does not create the
+  device and says which type to import - for a node of a multi-node system
+  both the node's type (`subdevice_role` child) and the chassis' (parent,
+  with the FRU's chassis part number). With
   `"create_device_types": true` it makes a minimal type (manufacturer,
   model, slug, the SKU as part number), without bays and ports.
+- **Supermicro** DIMM locators without the socket (`DIMMA1`) take it from
+  the bank locator (`P0_Node0_Channel0_Dimm0`): bay `P1-DIMMA1`, which also
+  matches `CPU1 DIMM A1`. An AIOM card (part number `AOC-A…`) goes into the
+  OCP bay even when the firmware names no slot for it.
 - **Module bays** of the type are used by kind, by name or position: a
   PCIe slot N is `Slot N`, `SLOTN`, `PCI-E Slot N` or position `PCIeN`; a
   power supply `PSU N`, `PSU Bay N` or `PSUN`; a processor `CPU N`; a DIMM
@@ -95,9 +105,11 @@ Inventory items are deprecated since NetBox 4.3.
   with device bays `Node A` …, `subdevice_role` parent, and a node type,
   child). For a node, Tyr finds the chassis device by the chassis serial
   number the nodes share, or makes it with the chassis type: found by the
-  BMC FRU's chassis part number (`CSE-217HQ+-R2K20BP3`) or `chassis_type`,
-  named after its serial or `chassis_name`; it must be in NetBox (import
-  the `…-CHASSIS` type). The node goes into its device bay: from
+  BMC FRU's chassis part number (`CSE-217HQ+-R2K20BP3`) or `chassis_type`;
+  without either, by the node type's name: model `<node model> Chassis`
+  (`AS-2115GT-HNTR Chassis`), the library's `<series>-CHASSIS`
+  (`SYS-220BT-CHASSIS`) or slug `<node slug>-chassis`. It is named after its
+  serial or `chassis_name` and must be in NetBox (import or write it). The node goes into its device bay: from
   `--node-bay "Node A"` (`node_bay`), else from SMBIOS' board "Location In
   Chassis" when that names a node. Without either it stays out of the bay
   and the log says so: Tyr does not ask the BMC for the node ID, as that is

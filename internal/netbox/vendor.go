@@ -64,6 +64,19 @@ var diskModel = []struct {
 	{regexp.MustCompile(`(?i)^(SK ?hynix|HFS\d)`), "SK hynix"},
 }
 
+var dashSpace = regexp.MustCompile(`\s*-\s*`)
+
+// Product is the model name for NetBox: Supermicro's SMBIOS puts a space
+// into its A+ model names ("AS -2115GT-HNTR"), which its part numbers and
+// the devicetype-library spell "AS-2115GT-HNTR".
+func Product(vendor, product string) string {
+	p := strings.Join(strings.Fields(product), " ")
+	if vendor == "Supermicro" {
+		p = dashSpace.ReplaceAllString(p, "-")
+	}
+	return p
+}
+
 // Manufacturer is the NetBox manufacturer for a vendor name; for drives
 // without one, inferred from the model. Empty when unknown.
 func Manufacturer(vendor, model string) string {
