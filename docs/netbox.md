@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: "NetBox"
-description: "What Tyr writes to NetBox (device, interfaces, inventory items, tags and journal entries), its settings, tag rules and facts, and how the ISO uses it."
+description: "What Tyr writes to NetBox (device, interfaces, modules, inventory items, tags and journal entries), its settings, tag rules and facts, and how the ISO uses it."
 tags: [netbox, inventory, integration]
 status: stable
 timestamp: "2026-11-18T10:48:00Z"
@@ -17,7 +17,8 @@ sources:
 # NetBox
 
 Tyr writes what it knows about a machine into NetBox: the device, its
-network ports, an inventory item per component, tags from rules you set, and
+network ports, its replaceable parts as modules (NetBox 4.3+), an inventory
+item for the rest, tags from rules you set, and
 the result of a test as a journal entry. From the TUI (`N`), from the command
 line (`tyr netbox`), after `tyr accept`, and by itself from the Tyr ISO.
 
@@ -25,11 +26,12 @@ line (`tyr netbox`), after `tyr accept`, and by itself from the Tyr ISO.
 
 | NetBox | From Tyr | When |
 |---|---|---|
-| Device | found by its serial number - the system's, else the board's or the chassis', else the SMBIOS UUID unless it is a firmware default - and, for machines without any (a Protectli, a whitebox), by the MAC addresses of its ports; by host name only when it is not a shared one like the ISO's `tyr-live`. Created when missing, with manufacturer, device type, site, role (both created if missing), optional tenant and status; a new device without a serial is named after its model and a MAC (`FW4C-218527`) | always |
-| Interfaces | every physical port: name, type from the speed and the port (`10gbase-x-sfpp`, `25gbase-x-sfp28` …), description, speed; the MAC address (NetBox 4.2+: a MAC address object, the interface's primary MAC) | `interfaces` |
+| Device | found by its serial number - the system's, else the board's or the chassis', else the SMBIOS UUID unless it is a firmware default - and, for machines without any (a Protectli, a whitebox), by the MAC addresses of its ports; by host name only when it is not a shared one like the ISO's `tyr-live`. Created when missing, with manufacturer, device type (see below), site, role (created if missing), optional tenant and status; a new device without a serial is named after its model and a MAC (`FW4C-218527`). A device made by hand under the same name without a serial number is taken over, not duplicated, and given the serial | always |
+| Interfaces | every physical port: name, type from the speed and the port (`10gbase-x-sfpp`, `25gbase-x-sfp28` …; an SFP cage is told by its supported link modes, also with no module in it), description, speed; the MAC address (NetBox 4.2+: a MAC address object, the interface's primary MAC). A network card's ports are put on its module, labelled `<bay>-port<N>` (`Slot1-port1`); onboard ports stay on the device. USB network adapters, such as the iLO's virtual NIC, are no ports of the server and are left out | `interfaces` |
 | VPN interfaces | WireGuard, OpenVPN, Tailscale … as interfaces of type `virtual` (description: the VPN type, MTU), their addresses as IP addresses assigned to them | `interfaces` |
-| BMC interface and IP | an interface for the management controller (`bmc`, or `iLO`/`iDRAC` if it exists) with its MAC; its IP address, assigned to that interface and set as the device's out-of-band IP | `interfaces` |
-| Inventory items | one per component: CPUs, DIMMs, disks, RAID controllers and their drives, NICs, transceivers, GPUs, NPUs, power supplies, BMC FRUs, cards from the BMC's device inventory (not USB disks or drives without a medium: sticks come and go). Name, label (slot, bay), manufacturer, part number, serial, a description (model, size, firmware); role per category (`CPU`, `Memory`, `Disk` …, created if missing); marked as discovered | `inventory` |
+| BMC interface and IP | an interface for the management controller, `iLO` (HPE), `iDRAC` (Dell) or `BMC`; one of these from the device type is used, `bmc`, `IPMI` or `XCC` is renamed. With its MAC; its IP address, assigned to that interface and set as the device's out-of-band IP | `interfaces` |
+| Modules | processors, memory, drives, network cards and RAID controllers or HBAs in a slot, and power supplies, each in a module bay of the device (made when the device type has none of that name: `CPU1`, `P1-DIMM3`, `Drive1`, `Slot1`, `PSU1`). The module type (found by manufacturer and model, else made) carries NetBox's module type profile and its attributes: `CPU` (architecture, speed in GHz, cores), `Memory` (class, size in GB, data rate, ECC), `Hard disk` (type HD/SSD/NVME, size in GB, RPM), `Expansion card` (connector type, e.g. `PCIe x8`); power supplies have no profile, as `Power supply` requires the input current and voltage, which SMBIOS does not tell. The module has the serial number and status `failed` when the part is critical. NetBox 4.3 and later | `modules` |
+| Inventory items | one per component that is not a module: the mainboard, the BMC, embedded RAID controllers, onboard NICs, transceivers, GPUs, NPUs, BMC FRUs, cards from the BMC's device inventory (with `modules` off, also CPUs, DIMMs, disks, RAID controllers and their drives, NICs, transceivers, GPUs, NPUs, power supplies, BMC FRUs, cards from the BMC's device inventory (not USB disks or drives without a medium: sticks come and go). Name, label (slot, bay), manufacturer, part number, serial, a description (model, size, firmware); role per category (`CPU`, `Memory`, `Disk` …, created if missing); marked as discovered | `inventory` |
 | Status | `failed` when a component is critical or the acceptance test failed (the device and the inventory item); back to `active` when healthy again - only from `failed`, so `planned`, `staged` or `offline` stay | `mark_failed` |
 | Tags | the tags of the rules that match; a rule's tag comes off when it no longer matches. Tags without a rule (set by people or other tools) are never touched | rules in `tags.json` |
 | Platform | the operating system (`Ubuntu 24.04.3 LTS`), created if missing; a template, e.g. `{os} · {kernel}`. Not set from the Tyr ISO: its OS is the live system's, not the server's | `platform` |
@@ -41,26 +43,50 @@ PCI, SMART or a transceiver call it (`GenuineIntel` and `Intel Corporation`
 are Intel, `SUPERMICRO` is Supermicro, `FINISAR CORP.` is Finisar); a drive
 that reports only its model gets its maker from it (`ST4000…` Seagate,
 `MZQL…` Samsung). An existing manufacturer is found by slug or by name in
-any case before a new one is created. A network card with several ports is
-one inventory item, named after its PCI slot, with its ports in the
-description.
+any case before a new one is created. A network card is a module in its PCIe slot's bay (the slot's
+name from `/sys/bus/pci/slots`; without one `PCIe-<bus:device>`); a card is
+a NIC with a physical slot or its own serial number (VPD), the other ports
+are onboard.
 
 A dry run (`--dry-run`, *Dry run* in the TUI) lists every object it would
 create or change with the values, and the objects that are already right;
 the TUI shows it as tables per kind of object.
 
-NetBox 4.3 deprecated inventory items in favour of modules and plans to
-remove them in a later release; they still work in 4.7. Tyr (like Logica)
-uses them until then.
+### Device types and modules
+
+NetBox recommends one device type per chassis model, with its module bays
+and onboard ports, and modules for what can be replaced
+([Modeling servers](https://github.com/netbox-community/netbox/blob/main/docs/best-practices/modeling-servers.md)).
+Inventory items are deprecated since NetBox 4.3.
+
+- **Device types come from the
+  [devicetype-library](https://github.com/netbox-community/devicetype-library).**
+  Tyr finds a device's type by manufacturer and model (the SMBIOS product
+  name, `ProLiant DL380 Gen10`), by its slug (`hpe-proliant-dl380-gen10`) or
+  by its part number (the SMBIOS SKU, `868703-B21`). When none matches, Tyr
+  does not create the device and says which type to import. With
+  `"create_device_types": true` it makes a minimal type (manufacturer,
+  model, slug, the SKU as part number), without bays and ports.
+- **Module bays** of the type are used by name, ignoring case, spaces,
+  dashes and underscores (`CPU 1` is `CPU1`); missing ones are added to the
+  device.
+- **Modules** are installed without the module type's components
+  (`replicate_components` off): the ports keep the names the kernel gives
+  them, and only move onto the module.
+- Inventory items an earlier Tyr wrote for parts that are modules now
+  (discovered, with Tyr's roles) are deleted once their modules are
+  written; items made by hand stay.
 
 Tyr deletes nothing unless `prune` is on: then inventory items it marked as
 discovered, of a category this run saw, that are no longer there. Drives are
 named by their serial number (device names like `sda` change between boots),
 so a replaced disk becomes a new item and the old one stays until you prune.
 
-The token needs write access to these objects: `dcim` devices, device types,
-device roles, sites, manufacturers, interfaces, MAC addresses, inventory
-items and inventory item roles; `ipam` IP addresses; `extras` tags and
+The token needs write access to these objects: `dcim` devices, device types
+(read only without `create_device_types`), device roles, sites,
+manufacturers, interfaces, MAC addresses, module bays, module types,
+modules, inventory items and inventory item roles; read access to module
+type profiles; `ipam` IP addresses; `extras` tags and
 journal entries; and read access to `tenancy` tenants if you set one.
 
 ## Settings
@@ -83,6 +109,8 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
   "status": "active",
   "interfaces": true,
   "inventory": true,
+  "modules": true,
+  "create_device_types": false,
   "mark_failed": true,
   "journal": true,
   "prune": false,
@@ -101,7 +129,8 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
 | `site`, `role`, `tenant` | for a device that is not in NetBox yet; without site and role Tyr does not create devices |
 | `name` | name of a new device: `hostname` or `serial` (the serial is used when the host name is taken, and on the ISO, where every machine is `tyr-live`) |
 | `status` | status of a new device: `active`, `planned`, `staged`, `offline`, `inventory` |
-| `interfaces`, `inventory`, `mark_failed`, `journal`, `prune` | what to write (see above) |
+| `interfaces`, `inventory`, `modules`, `mark_failed`, `journal`, `prune` | what to write (see above); `modules` needs NetBox 4.3 |
+| `create_device_types` | make a device type that is not in NetBox (off: import it from the devicetype-library) |
 | `inventory_categories` | categories written as inventory items; empty: all (`board bmc cpu dimm disk raid_controller raid_drive nic transceiver gpu npu psu fru device`). iSCSI / FC / NVMe-oF volumes (`volume`) are not parts of the machine and are left out unless listed |
 | `platform` | the device's platform: a template over the facts, `{os}` by default (`Ubuntu 24.04.3 LTS`), `{os} · {kernel}` for one per kernel; `""` leaves it alone |
 | `custom_fields` | device custom fields; `{fact}` is replaced by the fact's value. The fields must exist in NetBox |
@@ -211,6 +240,20 @@ tyr netbox --test               # URL and token
 tyr netbox --from RESULTS-DIR   # an acceptance result (after.json + accept.json)
 tyr netbox --from snapshot.json # a saved snapshot
 tyr netbox --validate           # check the two files
+```
+
+**A server behind a jump host**, or one that must not reach NetBox and
+should not hold the token: collect there, write from your workstation.
+Tyr is one static binary; run it as root, otherwise serial numbers, DIMMs,
+drives and the BMC are missing.
+
+```bash
+scp -J jumphost tyr-linux-amd64 server:/tmp/tyr
+ssh -J jumphost server 'sudo /tmp/tyr report --format json' > server.json
+ssh -J jumphost server 'rm /tmp/tyr'
+export TYR_NETBOX_TOKEN=…        # only in your shell
+tyr netbox --from server.json --dry-run
+tyr netbox --from server.json
 ```
 
 Exit code: 0 written, 1 written with problems (single interfaces or items),
