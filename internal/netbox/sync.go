@@ -37,6 +37,9 @@ type Report struct {
 	DryRun    bool     `json:"dry_run,omitempty"`
 	Problems  []string `json:"problems,omitempty"` // parts that failed; the rest was written
 	Changes   []Change `json:"changes,omitempty"`  // what was (dry run: would be) written, and what was already right
+	// Skipped says why nothing was written although nothing failed: the
+	// machine is a virtual machine ("virtual machine (QEMU/KVM)").
+	Skipped string `json:"skipped,omitempty"`
 }
 
 // Summary counts the changes: "create 31, update 2, 12 unchanged".
@@ -150,6 +153,11 @@ func Sync(ctx context.Context, cfg Config, tags Tags, in Input, dryRun bool, log
 	}
 	if err := cfg.Validate(); err != nil {
 		return nil, err
+	}
+	if vm := VirtualMachine(in.Snap); vm != "" && !cfg.AllowVM {
+		why := "virtual machine (" + vm + ")"
+		log("%s is a %s: not a device - nothing written", firstNonEmpty(in.Snap.Hostname, "this machine"), why)
+		return &Report{DryRun: dryRun, Skipped: why}, nil
 	}
 	c := NewClient(cfg, log)
 	c.DryRun = dryRun

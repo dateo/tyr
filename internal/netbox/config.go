@@ -65,6 +65,10 @@ type Config struct {
 	// chassis part number does not find it; ChassisName names a new
 	// chassis device (default: its serial number); NodeBay is the node's
 	// bay ("Node A") when SMBIOS does not tell (--node-bay).
+	// AllowVM writes a virtual machine as a device, as on hardware (a lab
+	// NetBox). Off, a virtual machine is left out: nothing is written
+	// (--allow-vm).
+	AllowVM     bool   `json:"allow_vm,omitempty"`
 	ChassisType string `json:"chassis_type,omitempty"`
 	ChassisName string `json:"chassis_name,omitempty"`
 	NodeBay     string `json:"node_bay,omitempty"`

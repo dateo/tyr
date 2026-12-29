@@ -52,6 +52,7 @@ func runNetBox(args []string, stdout, stderr io.Writer) int {
 	from := fs.String("from", "", "write a saved snapshot (JSON) or an acceptance results directory instead of collecting now")
 	validate := fs.Bool("validate", false, "check the two files (settings complete, rules valid) and exit")
 	nodeBay := fs.String("node-bay", "", `a multi-node system's node: its device bay in the chassis ("Node A"), when SMBIOS does not tell`)
+	allowVM := fs.Bool("allow-vm", false, "write a virtual machine as a device (a lab); without it a VM is left out (exit 4)")
 	vrf := fs.String("vrf", "", `the VRF new addresses of bonds, VLAN interfaces and data ports go into ("opsanio-tiger-lily"); overrides vrf`)
 	if err := fs.Parse(args); err != nil {
 		return 3
@@ -62,6 +63,9 @@ func runNetBox(args []string, stdout, stderr io.Writer) int {
 	}
 	if *vrf != "" {
 		cfg.VRF = *vrf
+	}
+	if *allowVM {
+		cfg.AllowVM = true
 	}
 	if err == nil && *validate {
 		err = cfg.Validate()
@@ -119,6 +123,9 @@ func runNetBox(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, "tyr netbox:", err)
 		return 2
+	}
+	if rep.Skipped != "" {
+		return 4 // nothing to do: not written, and nothing failed
 	}
 	if len(rep.Problems) > 0 {
 		return 1
