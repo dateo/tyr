@@ -172,7 +172,8 @@ Net peer: `--listen`, `--token`, `--idle`. Fsck: `--repair`, `--confirm DEVICE`
 | 3 | UNKNOWN or error | aborted or not run | INCOMPLETE |
 
 `tyr netbox`: 0 written, 1 written with problems, 2 nothing written (no
-connection, token refused), 3 bad settings. `tyr notify --test`: 0 delivered,
+connection, token refused), 3 bad settings, 4 a virtual machine (nothing to
+do; `--allow-vm` writes it). `tyr notify --test`: 0 delivered,
 2 a webhook failed, 3 bad or no settings. `tyr fsck`: 0 clean or repaired,
 1 errors remain or the run failed, 2 blocked or not confirmed, 3 bad usage.
 

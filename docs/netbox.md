@@ -24,6 +24,15 @@ line (`tyr netbox`), after `tyr accept`, and by itself from the Tyr ISO.
 
 ## What Tyr writes
 
+**Hardware only.** A virtual machine or a container (the snapshot's
+`virtualization`, else DMI: QEMU/KVM, Bochs, VMware, VirtualBox, Xen,
+Hyper-V, OpenStack Nova, Cloud Hypervisor, EC2, GCE) is no device: Tyr
+writes nothing for it, makes no manufacturer or device type, says
+`<host> is a virtual machine (QEMU/KVM): not a device - nothing written` and
+exits 4. A VM belongs under Virtualization > Virtual machines, in its
+cluster, which is not Tyr's to write. `--allow-vm` (`allow_vm`) writes it
+as a device anyway, for a lab.
+
 | NetBox | From Tyr | When |
 |---|---|---|
 | Device | found by its serial number - the system's, else the board's or the chassis', else the SMBIOS UUID unless it is a firmware default - and, for machines without any (a Protectli, a whitebox), by the MAC addresses of its ports; by host name only when it is not a shared one like the ISO's `tyr-live`. Created when missing, with manufacturer, device type (see below), site, role (created if missing), optional tenant and status; a new device without a serial is named after its model and a MAC (`FW4C-218527`). A device made by hand under the same name without a serial number is taken over, not duplicated, and given the serial | always |
@@ -180,6 +189,7 @@ Unknown fields are rejected, so a typo cannot drop a setting silently.
 | `primary_ip` | make the first of those addresses the device's primary IPv4 / IPv6 when it has none; off by default, the IPAM sets it |
 | `interfaces`, `inventory`, `modules`, `mark_failed`, `journal`, `prune` | what to write (see above); `modules` needs NetBox 4.3 |
 | `create_device_types` | make a device type that is not in NetBox (off: import it from the devicetype-library) |
+| `allow_vm` | write a virtual machine as a device (`--allow-vm`); off, a VM is left out and `tyr netbox` exits 4 |
 | `chassis_type`, `chassis_name`, `node_bay` | a multi-node system's chassis type (model, slug or part number) when the FRU does not find it, the name of a new chassis device, and the node's bay (`--node-bay`) |
 | `inventory_categories` | categories written as inventory items; empty: all (`board bmc cpu dimm disk raid_controller raid_drive nic transceiver gpu npu psu fru device`). iSCSI / FC / NVMe-oF volumes (`volume`) are not parts of the machine and are left out unless listed |
 | `platform` | the device's platform: a template over the facts, `{os}` by default (`Ubuntu 24.04.3 LTS`), `{os} · {kernel}` for one per kernel; `""` leaves it alone |
@@ -310,7 +320,8 @@ tyr netbox --from server.json
 
 Exit code: 0 written, 1 written with problems (single interfaces or items),
 2 nothing written (no connection, rejected token, device missing without
-site/role), 3 bad settings.
+site/role), 3 bad settings, 4 nothing to do: a virtual machine (left out,
+see above; nothing failed).
 
 **After `tyr accept`:** with `after_accept` (or `--netbox`) the result is
 written at the end: the device, its parts, the tags (the rules see the
