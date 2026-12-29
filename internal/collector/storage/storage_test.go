@@ -69,7 +69,7 @@ func TestDegraded(t *testing.T) {
 	c := codes(s)
 	want := map[string]string{
 		"md_degraded":      "md1 (raid5) degraded: 3/4 devices, failed sdd1",
-		"fs_read_only":     "/data (xfs) is mounted read-only",
+		"fs_read_only":     `/data (xfs) is mounted read-only after errors: XFS (md1): metadata I/O error in "xfs_buf_ioend+0x1a0/0x380" at daddr 0x2 len 1 error 5`,
 		"fs_full":          "/data 96% full",
 		"raid_vd":          "RAID virtual drive 0/0 (RAID5 archive) state Dgrd",
 		"raid_pd":          "RAID physical drive 252:2 (ST2000NM0055-1V4104) state Failed",

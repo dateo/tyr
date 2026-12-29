@@ -361,7 +361,7 @@ fresh, and the storage stress test reads it every 30 s.
 | `md_sync` | ▲ | resync / recovery running |
 | `raid_controller` | ▲ / ✖ | hardware RAID: degraded VD, failed PD, battery |
 | `raid_vd`, `raid_pd`, `raid_battery` | ▲ / ✖ | a degraded logical drive; a failed, predictive-failure or (BMC) worn-out drive: 90 % of its endurance used is a warning, 100 % critical; the cache battery |
-| `fs_read_only` | ✖ | a filesystem was remounted read-only |
+| `fs_read_only` | ✖ | a filesystem is read-only **after errors**: the kernel reported an error on it in this boot (ext4 remounted read-only, XFS shut down, btrfs forced read-only), or - where read-only is not the design - its own error counter is above 0. A read-only mount without such evidence is no finding: immutable systems (Kairos, Flatcar, Talos, Bottlerocket, Fedora CoreOS) mount their root, `/usr`, `/sysroot` and the cOS state partitions read-only on purpose |
 | `fs_full` | ▲ / ✖ | 85 / 95 % space or inodes |
 | `fs_errors` | ▲ | the filesystem recorded errors (ext4 error count, btrfs device errors): check it with `K` |
 | `not_encrypted`, `swap_not_encrypted` | ▲ | only when encryption is required: a filesystem, data disk or swap area without encryption at rest |

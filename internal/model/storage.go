@@ -248,10 +248,15 @@ type RAIDBattery struct {
 
 // Filesystem is a mounted local filesystem.
 type Filesystem struct {
-	Mountpoint        string      `json:"mountpoint"`
-	Source            string      `json:"source"`
-	FSType            string      `json:"fstype"`
-	ReadOnly          bool        `json:"read_only"`
+	Mountpoint string `json:"mountpoint"`
+	Source     string `json:"source"`
+	FSType     string `json:"fstype"`
+	ReadOnly   bool   `json:"read_only"`
+	// ReadOnlyCause is the evidence that a read-only mount is a fault: the
+	// kernel's error for the filesystem in this boot, or its own error
+	// counter. Empty for a filesystem read-only by design (an immutable OS's
+	// root, Kairos' cos-state): no finding then.
+	ReadOnlyCause     string      `json:"read_only_cause,omitempty"`
 	SizeBytes         uint64      `json:"size_bytes"`
 	UsedBytes         uint64      `json:"used_bytes"`
 	UsedPercent       *float64    `json:"used_percent"`

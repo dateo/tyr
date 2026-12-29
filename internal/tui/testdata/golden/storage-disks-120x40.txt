@@ -29,12 +29,12 @@ Findings · Storage 9 ✖ · 4 ▲ ───────────────
  ✖ md1          md1 (raid5) degraded: 3/4 devices, failed sdd1
  ✖ 0/0          RAID virtual drive 0/0 (RAID5 archive) state Dgrd
  ✖ 252:2        RAID physical drive 252:2 (ST2000NM0055-1V4104) state Failed
- ✖ /data        /data (xfs) is mounted read-only
  ✖ /data        /data 96% full
  ✖ session1     session1 to iqn.2024-01.net.example:backup.vol2 at 10.16.40.20:3260 via bond0.100: the path stayed down
                 past the recovery timeout 1× since boot (last 2026-11-15 13:32) - the kernel failed the I/O,
                 applications saw errors
+ ✖ /data        /data (xfs) is mounted read-only after errors: XFS (md1): metadata I/O error in
+                "xfs_buf_ioend+0x1a0/0x380" at daddr 0x2 len 1 error 5
  ▲ nvme1n1      nvme1n1: 93% of rated endurance used
- ▲ nvme1n1      nvme1n1: 3 media/data integrity errors
-   … 2 more · enter on a row opens its page
+   … 3 more · enter on a row opens its page
 ↑↓ move  enter open  v view  n next problem  B browse files  K check filesystem  S stress this  ! problems  ? help

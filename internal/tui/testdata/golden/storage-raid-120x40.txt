@@ -34,7 +34,7 @@ Findings · Storage 9 ✖ · 4 ▲ ───────────────
  ✖ md1          md1 (raid5) degraded: 3/4 devices, failed sdd1
  ✖ 0/0          RAID virtual drive 0/0 (RAID5 archive) state Dgrd
  ✖ 252:2        RAID physical drive 252:2 (ST2000NM0055-1V4104) state Failed
- ✖ /data        /data (xfs) is mounted read-only
  ✖ /data        /data 96% full
-   … 5 more · enter on a row opens its page
+   … 6 more · enter on a row opens its page
+
 ↑↓ move  enter open  v view  n next problem  B browse files  K check filesystem  S stress this  ! problems  ? help
