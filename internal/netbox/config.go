@@ -38,6 +38,16 @@ type Config struct {
 	Name   string `json:"name,omitempty"`   // "hostname" or "serial"
 	Status string `json:"status,omitempty"` // status of a new device
 
+	// VRF is the VRF a new address of a bond, VLAN interface or data port
+	// goes into, a template over the facts ("opsanio-tiger-lily", or
+	// "{hostname}"); empty or not in NetBox: the global table. Tyr makes no
+	// VRFs, and an address NetBox already has keeps its VRF.
+	VRF string `json:"vrf,omitempty"`
+	// PrimaryIP makes the first address of a bond, VLAN interface or data
+	// port the device's primary IPv4/IPv6 when it has none. Off by
+	// default: the IPAM (anketa) sets the primary address.
+	PrimaryIP bool `json:"primary_ip,omitempty"`
+
 	// What to write.
 	Interfaces bool `json:"interfaces"` // NICs, MACs, BMC interface and IP
 	Inventory  bool `json:"inventory"`  // an inventory item per component (not for parts written as modules)

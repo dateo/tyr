@@ -52,12 +52,16 @@ func runNetBox(args []string, stdout, stderr io.Writer) int {
 	from := fs.String("from", "", "write a saved snapshot (JSON) or an acceptance results directory instead of collecting now")
 	validate := fs.Bool("validate", false, "check the two files (settings complete, rules valid) and exit")
 	nodeBay := fs.String("node-bay", "", `a multi-node system's node: its device bay in the chassis ("Node A"), when SMBIOS does not tell`)
+	vrf := fs.String("vrf", "", `the VRF new addresses of bonds, VLAN interfaces and data ports go into ("opsanio-tiger-lily"); overrides vrf`)
 	if err := fs.Parse(args); err != nil {
 		return 3
 	}
 	cfg, tags, err := files.load()
 	if *nodeBay != "" {
 		cfg.NodeBay = *nodeBay
+	}
+	if *vrf != "" {
+		cfg.VRF = *vrf
 	}
 	if err == nil && *validate {
 		err = cfg.Validate()
